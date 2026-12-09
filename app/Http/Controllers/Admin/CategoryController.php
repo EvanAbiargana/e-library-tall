@@ -20,7 +20,10 @@ class CategoryController extends Controller
         return $dataTable->render('admin.categories.index');
     }
 
-    public function create() { return view('admin.categories.create'); }
+    public function create()
+    {
+        return view('admin.categories.create');
+    }
 
     public function store(Request $request)
     {
@@ -37,10 +40,14 @@ class CategoryController extends Controller
         }
 
         Log::info('category.created', ['name' => $data['name'], 'by' => auth()->id()]);
+
         return redirect()->route('admin.categories.index')->with('success', __('Kategori ditambahkan.'));
     }
 
-    public function edit(Category $category) { return view('admin.categories.edit', compact('category')); }
+    public function edit(Category $category)
+    {
+        return view('admin.categories.edit', compact('category'));
+    }
 
     public function update(Request $request, Category $category)
     {
@@ -65,7 +72,7 @@ class CategoryController extends Controller
         if ($category->books()->exists()) {
             return back()->with('error', __('Kategori ini masih memiliki buku.'));
         }
-    
+
         try {
             DB::transaction(function () use ($category) {
                 ActivityLog::record('delete_category', "Menghapus kategori: {$category->name}");

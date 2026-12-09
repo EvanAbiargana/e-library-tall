@@ -3,6 +3,7 @@
 namespace App\DataTables;
 
 use App\Models\Book;
+use App\Support\DataTableLang;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Illuminate\Support\Facades\Blade;
 use Yajra\DataTables\EloquentDataTable;
@@ -50,7 +51,7 @@ class BooksDataTable extends DataTable
                 'data' => 'function (d) { d.category_id = document.getElementById("category-filter")?.value || ""; }',
             ])
             ->orderBy(2)
-            ->parameters(['language' => \App\Support\DataTableLang::get()]);
+            ->parameters(['language' => DataTableLang::get()]);
     }
 
     public function getColumns(): array

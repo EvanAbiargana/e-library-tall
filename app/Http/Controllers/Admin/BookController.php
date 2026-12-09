@@ -39,7 +39,7 @@ class BookController extends Controller
 
         try {
             $coverPath = $request->file('cover')->store('covers', 'public');
-            $filePath  = $request->file('file')->store('books', 'local');
+            $filePath = $request->file('file')->store('books', 'local');
 
             DB::transaction(function () use ($data, $request, $coverPath, $filePath) {
                 $book = Book::create($data + [
@@ -50,8 +50,12 @@ class BookController extends Controller
                 ActivityLog::record('create_book', "Menambahkan buku: {$book->title}");
             });
         } catch (Throwable $e) {
-            if ($coverPath) Storage::disk('public')->delete($coverPath);
-            if ($filePath)  Storage::disk('local')->delete($filePath);
+            if ($coverPath) {
+                Storage::disk('public')->delete($coverPath);
+            }
+            if ($filePath) {
+                Storage::disk('local')->delete($filePath);
+            }
 
             Log::error('book.store_failed', ['error' => $e->getMessage(), 'by' => auth()->id()]);
 
@@ -97,13 +101,21 @@ class BookController extends Controller
                 ActivityLog::record('update_book', "Mengubah buku: {$book->title}");
             });
         } catch (Throwable $e) {
-            if ($newCover) Storage::disk('public')->delete($newCover);
-            if ($newFile) Storage::disk('local')->delete($newFile);
+            if ($newCover) {
+                Storage::disk('public')->delete($newCover);
+            }
+            if ($newFile) {
+                Storage::disk('local')->delete($newFile);
+            }
             throw $e;
         }
 
-        if ($oldCover) Storage::disk('public')->delete($oldCover);
-        if ($oldFile) Storage::disk('local')->delete($oldFile);
+        if ($oldCover) {
+            Storage::disk('public')->delete($oldCover);
+        }
+        if ($oldFile) {
+            Storage::disk('local')->delete($oldFile);
+        }
 
         Log::info('book.updated', ['book_id' => $book->id, 'by' => auth()->id()]);
 
@@ -132,8 +144,12 @@ class BookController extends Controller
         }
 
         try {
-            if ($cover) Storage::disk('public')->delete($cover);
-            if ($file) Storage::disk('local')->delete($file);
+            if ($cover) {
+                Storage::disk('public')->delete($cover);
+            }
+            if ($file) {
+                Storage::disk('local')->delete($file);
+            }
         } catch (Throwable $e) {
             Log::warning('book.files_cleanup_failed', ['book_id' => $book->id, 'error' => $e->getMessage()]);
         }

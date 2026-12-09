@@ -13,7 +13,9 @@ use Throwable;
 class Toolbar extends Component
 {
     public string $status = '';
+
     public array $selected = [];
+
     public int $duration = 7;
 
     #[On('selection-changed')]
@@ -42,11 +44,13 @@ class Toolbar extends Component
                     $loan->approve(auth()->user(), $this->duration);
                     ActivityLog::record('approve_loan', "Menyetujui peminjaman #{$loan->id} ({$this->duration} hari)");
                 }
+
                 return $loans->count();
             });
         } catch (Throwable $e) {
             Log::error('loan.bulk_approve_failed', ['error' => $e->getMessage(), 'by' => auth()->id()]);
             session()->now('error', __('Gagal memproses pengajuan terpilih. Silakan coba lagi.'));
+
             return;
         }
 
@@ -66,11 +70,13 @@ class Toolbar extends Component
                     $loan->update(['status' => 'ditolak']);
                     ActivityLog::record('reject_loan', "Menolak peminjaman #{$loan->id}");
                 }
+
                 return $loans->count();
             });
         } catch (Throwable $e) {
             Log::error('loan.bulk_reject_failed', ['error' => $e->getMessage(), 'by' => auth()->id()]);
             session()->now('error', __('Gagal memproses pengajuan terpilih. Silakan coba lagi.'));
+
             return;
         }
 

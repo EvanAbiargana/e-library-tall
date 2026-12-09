@@ -7,9 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Loan;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Throwable;
 
@@ -17,7 +17,7 @@ class LoanController extends Controller
 {
     public function index(LoansDataTable $dataTable)
     {
-        \App\Models\Loan::expireOverdue();
+        Loan::expireOverdue();
 
         return $dataTable->render('manage.loans.index');
     }
@@ -43,6 +43,7 @@ class LoanController extends Controller
                     $loan->update(['status' => 'ditolak']);
                     ActivityLog::record('reject_loan', "Menolak peminjaman #{$loan->id}");
                 }
+
                 return true;
             });
         } catch (Throwable $e) {
@@ -56,8 +57,10 @@ class LoanController extends Controller
         }
 
         Log::info('loan.processed', ['loan_id' => $loan->id, 'action' => $data['action'], 'by' => auth()->id()]);
+
         return back()->with('success', __('Peminjaman diperbarui.'));
     }
+
     public function overrideForm(Loan $loan)
     {
         $loan->load(['user:id,name,email', 'book:id,title', 'approver:id,name']);

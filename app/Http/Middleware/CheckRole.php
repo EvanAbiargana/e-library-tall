@@ -12,6 +12,7 @@ class CheckRole
     {
         $user = $request->user();
         abort_unless($user && $user->is_active && in_array($user->role, $roles, true), 403, 'AKSES DITOLAK!');
+
         return $next($request);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use App\Models\Loan;
+use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use Maatwebsite\Excel\Concerns\WithCustomStartCell;
@@ -19,16 +20,17 @@ use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 
-class LoansExport extends DefaultValueBinder implements
-    FromQuery, WithHeadings, WithMapping, WithColumnWidths, WithCustomStartCell,
-    WithEvents, WithTitle, WithCustomValueBinder
+class LoansExport extends DefaultValueBinder implements FromQuery, WithColumnWidths, WithCustomStartCell, WithCustomValueBinder, WithEvents, WithHeadings, WithMapping, WithTitle
 {
     private const HEADER_ROW = 5;      // baris judul kolom (baris 1-3 banner, baris 4 kosong)
+
     private const LAST_COLUMN = 'I';   // kolom terakhir tabel
 
     // Warna (kode hex tanpa #). Ubah di sini kalau ingin warna lain.
     private const COLOR_BANNER = 'E46C27';  // oranye
+
     private const COLOR_HEADER = '92D050';  // hijau
+
     private const COLOR_BODY = 'E2EFDA';    // hijau muda
 
     private int $no = 0;
@@ -41,7 +43,7 @@ class LoansExport extends DefaultValueBinder implements
         private string $statusLabel = '',
     ) {}
 
-    public function query(): \Illuminate\Database\Eloquent\Builder
+    public function query(): Builder
     {
         return Loan::query()
             ->with(['user:id,name,email', 'book:id,title', 'approver:id,name'])

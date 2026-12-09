@@ -2,24 +2,35 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Builder;
 
 class Loan extends Model
 {
     public const STATUSES = ['pending', 'aktif', 'kadaluarsa', 'ditolak', 'dibatalkan'];
 
-    protected $fillable = ['user_id','book_id','status','duration_days','approved_by','requested_at','approved_at','expires_at'];
+    protected $fillable = ['user_id', 'book_id', 'status', 'duration_days', 'approved_by', 'requested_at', 'approved_at', 'expires_at'];
 
     protected function casts(): array
     {
         return ['requested_at' => 'datetime', 'approved_at' => 'datetime', 'expires_at' => 'datetime'];
     }
 
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
-    public function book(): BelongsTo { return $this->belongsTo(Book::class); }
-    public function approver(): BelongsTo { return $this->belongsTo(User::class, 'approved_by'); }
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function book(): BelongsTo
+    {
+        return $this->belongsTo(Book::class);
+    }
+
+    public function approver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'approved_by');
+    }
 
     public function approve(User $petugas, int $days): void
     {
@@ -28,7 +39,7 @@ class Loan extends Model
             'approved_at' => now(), 'expires_at' => now()->addDays($days),
         ]);
     }
-    
+
     public static function expireOverdue(): int
     {
         return static::where('status', 'aktif')
@@ -40,6 +51,7 @@ class Loan extends Model
     {
         return $this->status === 'aktif' && $this->expires_at?->isFuture();
     }
+
     public function scopeFilterReport(Builder $query, ?string $status, ?string $from, ?string $to): Builder
     {
         return $query

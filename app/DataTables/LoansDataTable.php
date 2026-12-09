@@ -6,10 +6,7 @@ use App\Models\Loan;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Yajra\DataTables\EloquentDataTable;
 use Yajra\DataTables\Html\Builder as HtmlBuilder;
-use Yajra\DataTables\Html\Button;
 use Yajra\DataTables\Html\Column;
-use Yajra\DataTables\Html\Editor\Editor;
-use Yajra\DataTables\Html\Editor\Fields;
 use Yajra\DataTables\Services\DataTable;
 
 class LoansDataTable extends DataTable
@@ -17,7 +14,7 @@ class LoansDataTable extends DataTable
     /**
      * Build the DataTable class.
      *
-     * @param QueryBuilder<Loan> $query Results from query() method.
+     * @param  QueryBuilder<Loan>  $query  Results from query() method.
      */
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
@@ -57,7 +54,6 @@ class LoansDataTable extends DataTable
             ->orderBy(6, 'desc');
     }
 
-
     /**
      * Get the dataTable columns definition.
      */
@@ -81,6 +77,6 @@ class LoansDataTable extends DataTable
      */
     protected function filename(): string
     {
-        return 'Loans_' . date('YmdHis');
+        return 'Loans_'.date('YmdHis');
     }
 }

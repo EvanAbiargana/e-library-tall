@@ -3,6 +3,7 @@
 namespace App\DataTables;
 
 use App\Models\Loan;
+use App\Support\DataTableLang;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Yajra\DataTables\EloquentDataTable;
 use Yajra\DataTables\Html\Builder as HtmlBuilder;
@@ -43,7 +44,7 @@ class MyLoansDataTable extends DataTable
                 'data' => 'function (d) { d.status = document.getElementById("status-filter")?.value || ""; }',
             ])
             ->orderBy(4, 'desc')
-            ->parameters(['language' => \App\Support\DataTableLang::get()]);
+            ->parameters(['language' => DataTableLang::get()]);
     }
 
     public function getColumns(): array

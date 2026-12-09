@@ -3,6 +3,7 @@
 namespace App\DataTables;
 
 use App\Models\ActivityLog;
+use App\Support\DataTableLang;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Illuminate\Support\Facades\Blade;
 use Yajra\DataTables\EloquentDataTable;
@@ -58,7 +59,7 @@ class ActivityLogsDataTable extends DataTable
                 'data' => 'function (d) { d.activity = document.getElementById("activity-filter")?.value || ""; }',
             ])
             ->orderBy(1, 'desc')
-            ->parameters(['language' => \App\Support\DataTableLang::get()]);
+            ->parameters(['language' => DataTableLang::get()]);
     }
 
     public function getColumns(): array

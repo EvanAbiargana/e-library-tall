@@ -121,7 +121,7 @@ class UserController extends Controller
 
         return back()->with('success', __('User dihapus.'));
     }
-    
+
     public function toggle(User $user)
     {
         if ($user->is(auth()->user())) {

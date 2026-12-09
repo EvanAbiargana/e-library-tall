@@ -3,13 +3,11 @@
 namespace App\DataTables;
 
 use App\Models\Category;
+use App\Support\DataTableLang;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Yajra\DataTables\EloquentDataTable;
 use Yajra\DataTables\Html\Builder as HtmlBuilder;
-use Yajra\DataTables\Html\Button;
 use Yajra\DataTables\Html\Column;
-use Yajra\DataTables\Html\Editor\Editor;
-use Yajra\DataTables\Html\Editor\Fields;
 use Yajra\DataTables\Services\DataTable;
 
 class CategoriesDataTable extends DataTable
@@ -17,7 +15,7 @@ class CategoriesDataTable extends DataTable
     /**
      * Build the DataTable class.
      *
-     * @param QueryBuilder<Category> $query Results from query() method.
+     * @param  QueryBuilder<Category>  $query  Results from query() method.
      */
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
@@ -48,7 +46,7 @@ class CategoriesDataTable extends DataTable
             ->columns($this->getColumns())
             ->minifiedAjax()
             ->orderBy(1)
-            ->parameters(['language' => \App\Support\DataTableLang::get()]);
+            ->parameters(['language' => DataTableLang::get()]);
     }
 
     /**
@@ -70,6 +68,6 @@ class CategoriesDataTable extends DataTable
      */
     protected function filename(): string
     {
-        return 'Categories_' . date('YmdHis');
+        return 'Categories_'.date('YmdHis');
     }
 }

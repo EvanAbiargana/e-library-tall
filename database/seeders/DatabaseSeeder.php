@@ -18,7 +18,7 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        foreach ([['admin','Admin'], ['petugas','Petugas'], ['user','User Demo']] as [$role, $name]) {
+        foreach ([['admin', 'Admin'], ['petugas', 'Petugas'], ['user', 'User Demo']] as [$role, $name]) {
             User::updateOrCreate(
                 ['email' => "$role@example.com"],
                 ['name' => $name, 'role' => $role, 'password' => Hash::make('12345678')]

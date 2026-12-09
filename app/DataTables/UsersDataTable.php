@@ -3,6 +3,7 @@
 namespace App\DataTables;
 
 use App\Models\User;
+use App\Support\DataTableLang;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Illuminate\Support\Facades\Blade;
 use Yajra\DataTables\EloquentDataTable;
@@ -52,7 +53,7 @@ class UsersDataTable extends DataTable
                 'data' => 'function (d) { d.role = document.getElementById("role-filter")?.value || ""; }',
             ])
             ->orderBy(6, 'desc')
-            ->parameters(['language' => \App\Support\DataTableLang::get()]);
+            ->parameters(['language' => DataTableLang::get()]);
     }
 
     public function getColumns(): array

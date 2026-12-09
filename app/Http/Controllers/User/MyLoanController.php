@@ -26,7 +26,6 @@ class MyLoanController extends Controller
         $data = $request->validate(['book_id' => ['required', 'exists:books,id']]);
         $user = $request->user();
 
-        
         try {
             Loan::expireOverdue();
             $result = DB::transaction(function () use ($user, $data) {
