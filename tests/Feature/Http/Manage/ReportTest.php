@@ -1,0 +1,76 @@
+<?php
+
+use App\Models\Book;
+use App\Models\Loan;
+use App\Models\User;
+
+beforeEach(function () {
+    $this->actingAs(User::factory()->petugas()->create());
+});
+
+test('report page can be opened', function () {
+    $this->get(route('manage.reports.index'))->assertOk();
+});
+
+test('print view shows all loans when there is no filter', function () {
+    Loan::factory()->for(Book::factory()->create(['title' => 'Buku Pending']))->create();
+    Loan::factory()->active()->for(Book::factory()->create(['title' => 'Buku Aktif']))->create();
+
+    $this->get(route('manage.reports.print'))
+        ->assertOk()
+        ->assertSee('Buku Pending')
+        ->assertSee('Buku Aktif');
+
+    $this->assertDatabaseHas('activity_logs', ['activity' => 'print_report']);
+});
+
+test('print view respects the status filter', function () {
+    Loan::factory()->for(Book::factory()->create(['title' => 'Buku Pending']))->create();
+    Loan::factory()->active()->for(Book::factory()->create(['title' => 'Buku Aktif']))->create();
+
+    $this->get(route('manage.reports.print', ['status' => 'pending']))
+        ->assertSee('Buku Pending')
+        ->assertDontSee('Buku Aktif');
+});
+
+test('print view respects the date range', function () {
+    Loan::factory()->for(Book::factory()->create(['title' => 'Buku Januari']))->create(['requested_at' => '2026-01-10 10:00:00']);
+    Loan::factory()->for(Book::factory()->create(['title' => 'Buku Maret']))->create(['requested_at' => '2026-03-10 10:00:00']);
+
+    $this->get(route('manage.reports.print', ['from' => '2026-03-01', 'to' => '2026-03-31']))
+        ->assertSee('Buku Maret')
+        ->assertDontSee('Buku Januari');
+});
+
+test('report filters are validated', function (array $query, string $field) {
+    $this->get(route('manage.reports.print', $query))->assertSessionHasErrors($field);
+})->with([
+    'unknown status' => [['status' => 'rusak'], 'status'],
+    'invalid date' => [['from' => 'bukan-tanggal'], 'from'],
+    'end before start' => [['from' => '2026-03-10', 'to' => '2026-03-01'], 'to'],
+]);
+
+test('report can be downloaded as excel', function () {
+    Loan::factory()->count(2)->create();
+
+    $response = $this->get(route('manage.reports.excel'))->assertOk();
+
+    expect($response->headers->get('content-disposition'))->toContain('.xlsx');
+    $this->assertDatabaseHas('activity_logs', ['activity' => 'export_excel']);
+});
+
+test('report can be downloaded as pdf', function () {
+    Loan::factory()->count(2)->create();
+
+    $response = $this->get(route('manage.reports.pdf'))->assertOk();
+
+    expect($response->headers->get('content-type'))->toContain('application/pdf')
+        ->and($response->headers->get('content-disposition'))->toContain('.pdf');
+    $this->assertDatabaseHas('activity_logs', ['activity' => 'export_pdf']);
+});
+
+test('regular members cannot open reports', function (string $route) {
+    $this->actingAs(User::factory()->create())
+        ->get(route($route))
+        ->assertForbidden();
+})->with(['manage.reports.index', 'manage.reports.print', 'manage.reports.excel', 'manage.reports.pdf']);

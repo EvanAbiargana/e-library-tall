@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use Database\Factories\LoanFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Loan extends Model
 {
+    /** @use HasFactory<LoanFactory> */
+    use HasFactory;
+
     public const STATUSES = ['pending', 'aktif', 'kadaluarsa', 'ditolak', 'dibatalkan'];
 
     protected $fillable = ['user_id', 'book_id', 'status', 'duration_days', 'approved_by', 'requested_at', 'approved_at', 'expires_at'];
