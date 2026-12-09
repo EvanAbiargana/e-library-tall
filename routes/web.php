@@ -37,15 +37,6 @@ Route::middleware(['auth', 'role:admin,petugas'])
         Route::get('reports/excel', [ReportController::class, 'excel'])->name('reports.excel');
         Route::get('reports/pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
     });
-Route::middleware(['auth', 'role:petugas'])
-    ->prefix('manage')
-    ->name('manage.')
-    ->group(function () {
-        Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
-        Route::get('reports/print', [ReportController::class, 'print'])->name('reports.print');
-        Route::get('reports/excel', [ReportController::class, 'excel'])->name('reports.excel');
-        Route::get('reports/pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
-    });
 
 Route::middleware(['auth', 'role:admin'])
     ->prefix('admin')
