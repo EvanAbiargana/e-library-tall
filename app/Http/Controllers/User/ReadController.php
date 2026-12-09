@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Http\Controllers\User;
+
+use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
+use App\Models\Loan;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\Request;
+
+class ReadController extends Controller
+{
+    public function show(Loan $loan)
+    {
+        abort_unless($loan->user_id === auth()->id(), 403);
+
+        if (! $loan->isReadable()) {
+            return redirect()->route('my-loans.index')->with('error', __('Akses baca buku ini sudah berakhir.'));
+        }
+
+        $loan->load('book');
+        ActivityLog::record('read_book', "Membaca buku: {$loan->book->title}");
+
+        return view('user.read', compact('loan'));
+    }
+
+    public function stream(Request $request, Loan $loan)
+    {
+        abort_unless($loan->user_id === auth()->id(), 403);
+        abort_unless($loan->isReadable(), 403);
+
+        abort_if(
+            in_array($request->header('Sec-Fetch-Dest'), ['document', 'iframe', 'embed', 'object'], true),
+            403,
+            'Buka buku lewat halaman baca.'
+        );
+
+        $path = $loan->book->file_path;
+        abort_unless(Storage::disk('local')->exists($path), 404, 'File tidak ditemukan.');
+
+        return Storage::disk('local')->response($path, null, [
+            'Content-Type' => 'application/pdf',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+}

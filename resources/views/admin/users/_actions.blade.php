@@ -1,0 +1,22 @@
+<div class="flex items-center justify-end gap-1 whitespace-nowrap">
+    <flux:button size="xs" icon="pencil-square" :href="route('admin.users.edit', $user)" title="Edit" />
+
+    @unless ($user->is(auth()->user()))
+        <form method="POST" action="{{ route('admin.users.toggle', $user) }}">
+            @csrf
+            @method('PATCH')
+            <flux:button
+                size="xs"
+                type="submit"
+                :icon="$user->is_active ? 'no-symbol' : 'check-circle'"
+                :title="$user->is_active ? __('Nonaktifkan') : __('Aktifkan')"
+            />
+        </form>
+
+        <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm('{{ __('Hapus user ini?') }}')">
+            @csrf
+            @method('DELETE')
+            <flux:button size="xs" variant="danger" icon="trash" type="submit" title="Hapus" />
+        </form>
+    @endunless
+</div>
