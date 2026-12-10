@@ -20,7 +20,7 @@ class BookSeeder extends Seeder
     /**
      * @var array<string, list<array{0: string, 1: string}>>
      */
-    private const BOOKS = [
+    public const BOOKS = [
         'Teknologi' => [
             ['Pemrograman Laravel untuk Pemula', 'Andi Pratama'],
             ['Dasar-Dasar Basis Data', 'Siti Rahma'],

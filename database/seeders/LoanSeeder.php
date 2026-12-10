@@ -9,8 +9,8 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Data peminjaman contoh untuk demo dan laporan. Jalankan setelah BookSeeder
- * dan DatabaseSeeder (butuh akun petugas dan minimal 7 buku).
+ * Data peminjaman contoh untuk demo dan laporan. Hanya meminjam buku contoh
+ * dari BookSeeder. Jalankan setelah DatabaseSeeder dan BookSeeder.
  */
 class LoanSeeder extends Seeder
 {
@@ -42,10 +42,18 @@ class LoanSeeder extends Seeder
     public function run(): void
     {
         $petugas = User::where('role', 'petugas')->first();
-        $books = Book::orderBy('id')->get();
 
-        if (! $petugas || $books->count() < 7) {
-            $this->command?->warn('Jalankan DatabaseSeeder dan BookSeeder dulu (butuh akun petugas dan minimal 7 buku).');
+        // Hanya memakai buku contoh dari BookSeeder (dicocokkan lewat judul),
+        // jadi buku asli di database tidak ikut dipakai.
+        $titles = collect(BookSeeder::BOOKS)
+            ->flatten(1)
+            ->map(fn (array $book) => $book[0])
+            ->values();
+        $found = Book::whereIn('title', $titles)->get()->keyBy('title');
+        $books = $titles->map(fn (string $title) => $found->get($title))->filter()->values();
+
+        if (! $petugas || $books->count() < $titles->count()) {
+            $this->command?->warn('Jalankan DatabaseSeeder dan BookSeeder dulu (butuh akun petugas dan semua buku contoh).');
 
             return;
         }
