@@ -16,13 +16,12 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
         foreach ([['admin', 'Admin'], ['petugas', 'Petugas'], ['user', 'User Demo']] as [$role, $name]) {
             User::updateOrCreate(
                 ['email' => "$role@example.com"],
                 ['name' => $name, 'role' => $role, 'password' => Hash::make('12345678')]
             );
         }
+        $this->call(BookSeeder::class);
     }
 }
