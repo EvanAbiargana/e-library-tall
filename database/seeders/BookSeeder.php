@@ -10,11 +10,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-/**
- * Mengisi data buku contoh. Cover diunduh sekali dari picsum.photos lalu
- * disimpan di storage/app/public/covers, sehingga view yang sudah ada
- * (asset('storage/'.$book->cover)) tidak perlu diubah.
- */
 class BookSeeder extends Seeder
 {
     /**
@@ -39,32 +34,37 @@ class BookSeeder extends Seeder
     public function run(): void
     {
         foreach (self::BOOKS as $categoryName => $books) {
-            $category = Category::firstOrCreate(
-                ['slug' => Str::slug($categoryName)],
-                ['name' => $categoryName],
-            );
+            $slug = Str::slug($categoryName);
+
+            $category = Category::firstWhere('slug', $slug)
+                ?? Category::factory()->create(['name' => $categoryName, 'slug' => $slug]);
 
             foreach ($books as [$title, $author]) {
-                Book::updateOrCreate(
-                    ['title' => $title],
-                    [
-                        'category_id' => $category->id,
-                        'author' => $author,
-                        'publisher' => 'Penerbit Contoh',
-                        'year' => random_int(2015, 2025),
-                        'description' => "Buku contoh: {$title}.",
-                        'cover' => $this->downloadCover(Str::slug($title)),
-                        'file_path' => $this->generatePdf($title, $author),
-                        'file_type' => 'pdf',
-                    ],
-                );
+                $existing = Book::firstWhere('title', $title);
+
+                if ($existing) {
+                    // Lengkapi cover yang dulu gagal diunduh.
+                    if (! $existing->cover) {
+                        $existing->update(['cover' => $this->downloadCover(Str::slug($title))]);
+                    }
+
+                    continue;
+                }
+
+                Book::factory()->for($category)->create([
+                    'title' => $title,
+                    'author' => $author,
+                    'publisher' => 'Penerbit Contoh',
+                    'description' => "Buku contoh: {$title}.",
+                    'cover' => $this->downloadCover(Str::slug($title)),
+                    'file_path' => $this->generatePdf($title, $author),
+                ]);
             }
         }
     }
 
     /**
-     * Unduh cover 300x400 (rasio 3:4, sama dengan tampilan di beranda).
-     * "seed" membuat gambar selalu sama untuk judul yang sama.
+     * Unduh cover 300x400 (rasio 3:4). "seed" membuat gambar selalu sama untuk judul yang sama.
      */
     private function downloadCover(string $seed): ?string
     {
@@ -88,8 +88,7 @@ class BookSeeder extends Seeder
     }
 
     /**
-     * Buat PDF contoh (4 halaman) per buku memakai dompdf yang sudah terpasang,
-     * jadi tidak perlu internet dan tombol "Baca" langsung berfungsi.
+     * Buat PDF contoh (4 halaman) per buku memakai dompdf.
      */
     private function generatePdf(string $title, string $author): string
     {

@@ -17,11 +17,25 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         foreach ([['admin', 'Admin'], ['petugas', 'Petugas'], ['user', 'User Demo']] as [$role, $name]) {
-            User::updateOrCreate(
-                ['email' => "$role@example.com"],
-                ['name' => $name, 'role' => $role, 'password' => Hash::make('12345678')]
-            );
+            $email = "{$role}@example.com";
+
+            if (User::where('email', $email)->doesntExist()) {
+                User::factory()->create([
+                    'name' => $name,
+                    'email' => $email,
+                    'role' => $role,
+                    'password' => Hash::make('12345678'),
+                ]);
+            }
         }
-        $this->call(BookSeeder::class);
+
+        if (app()->environment('testing')) {
+            return;
+        }
+
+        $this->call([
+            BookSeeder::class,
+            LoanSeeder::class,
+        ]);
     }
 }

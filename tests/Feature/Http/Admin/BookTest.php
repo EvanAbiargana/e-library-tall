@@ -45,8 +45,8 @@ test('admin can add a book with cover and pdf file', function () {
     $this->assertDatabaseHas('activity_logs', ['activity' => 'create_book']);
 
     $book = Book::where('title', 'Belajar Laravel')->firstOrFail();
-    Storage::disk('public')->assertExists($book->cover);
-    Storage::disk('local')->assertExists($book->file_path);
+    expect(Storage::disk('public')->exists($book->cover))->toBeTrue();
+    expect(Storage::disk('local')->exists($book->file_path))->toBeTrue();
 });
 
 test('book form rejects missing or invalid input', function (array $override, string $field) {
@@ -108,8 +108,8 @@ test('replacing the cover removes the old cover file', function () {
         'cover' => UploadedFile::fake()->image('new.jpg'),
     ])->assertRedirect(route('admin.books.index'));
 
-    Storage::disk('public')->assertMissing('covers/old.jpg');
-    Storage::disk('public')->assertExists($book->refresh()->cover);
+    expect(Storage::disk('public')->exists('covers/old.jpg'))->toBeFalse();
+    expect(Storage::disk('public')->exists($book->refresh()->cover))->toBeTrue();
 });
 
 test('deleting a book also removes its files', function () {
@@ -121,8 +121,8 @@ test('deleting a book also removes its files', function () {
         ->assertSessionHas('success');
 
     $this->assertDatabaseMissing('books', ['id' => $book->id]);
-    Storage::disk('public')->assertMissing('covers/x.jpg');
-    Storage::disk('local')->assertMissing('books/x.pdf');
+    expect(Storage::disk('public')->exists('covers/x.jpg'))->toBeFalse();
+    expect(Storage::disk('local')->exists('books/x.pdf'))->toBeFalse();
     $this->assertDatabaseHas('activity_logs', ['activity' => 'delete_book']);
 });
 

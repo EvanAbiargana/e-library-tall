@@ -9,7 +9,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Data peminjaman contoh untuk demo dan laporan. Hanya meminjam buku contoh
+ * Peminjaman contoh yang dibuat lewat LoanFactory. Hanya memakai buku contoh
  * dari BookSeeder. Jalankan setelah DatabaseSeeder dan BookSeeder.
  */
 class LoanSeeder extends Seeder
@@ -42,9 +42,9 @@ class LoanSeeder extends Seeder
     public function run(): void
     {
         $petugas = User::where('role', 'petugas')->first();
+        $demoUser = User::where('email', 'user@example.com')->first();
 
-        // Hanya memakai buku contoh dari BookSeeder (dicocokkan lewat judul),
-        // jadi buku asli di database tidak ikut dipakai.
+        // Hanya memakai buku contoh dari BookSeeder (dicocokkan lewat judul).
         $titles = collect(BookSeeder::BOOKS)
             ->flatten(1)
             ->map(fn (array $book) => $book[0])
@@ -52,52 +52,58 @@ class LoanSeeder extends Seeder
         $found = Book::whereIn('title', $titles)->get()->keyBy('title');
         $books = $titles->map(fn (string $title) => $found->get($title))->filter()->values();
 
-        if (! $petugas || $books->count() < $titles->count()) {
-            $this->command?->warn('Jalankan DatabaseSeeder dan BookSeeder dulu (butuh akun petugas dan semua buku contoh).');
+        if (! $petugas || ! $demoUser || $books->count() < $titles->count()) {
+            $this->command?->warn('Jalankan DatabaseSeeder dan BookSeeder dulu (butuh akun petugas, user demo, dan semua buku contoh).');
 
             return;
         }
 
-        $members = collect([User::where('email', 'user@example.com')->first()])
-            ->filter()
-            ->concat(collect(range(1, 3))->map(fn (int $i) => User::updateOrCreate(
-                ['email' => "anggota{$i}@example.com"],
-                [
-                    'name' => "Anggota {$i}",
-                    'role' => 'user',
-                    'phone' => '0812345678'.$i,
-                    'address' => 'Jl. Contoh No. '.$i,
-                    'password' => Hash::make('12345678'),
-                ],
-            )))
+        $members = collect([$demoUser])
+            ->concat(collect(range(1, 3))->map(fn (int $i) => $this->member($i)))
             ->values();
 
-        foreach (self::SCENARIOS as [$memberIndex, $bookIndex, $status, $daysAgo, $duration]) {
-            $member = $members[$memberIndex] ?? null;
+        foreach (self::SCENARIOS as $scenario) {
+            $member = $members[$scenario[0]];
+            $book = $books[$scenario[1]];
+            $status = $scenario[2];
+            $daysAgo = $scenario[3];
+            $duration = $scenario[4] ?? 7;
 
-            if (! $member) {
+            if (Loan::where(['user_id' => $member->id, 'book_id' => $book->id, 'status' => $status])->exists()) {
                 continue;
             }
 
             $requestedAt = now()->subDays($daysAgo);
-            $attributes = ['status' => $status, 'requested_at' => $requestedAt];
+            $approvedAt = $requestedAt->copy()->addHours(2);
 
-            // Peminjaman yang pernah disetujui (aktif atau sudah kadaluarsa).
-            if (in_array($status, ['aktif', 'kadaluarsa'], true) && $duration) {
-                $approvedAt = $requestedAt->copy()->addHours(2);
+            $factory = Loan::factory()
+                ->for($member)
+                ->for($book)
+                ->state(['requested_at' => $requestedAt]);
 
-                $attributes += [
-                    'duration_days' => $duration,
-                    'approved_by' => $petugas->id,
-                    'approved_at' => $approvedAt,
-                    'expires_at' => $approvedAt->copy()->addDays($duration),
-                ];
-            }
+            $factory = match ($status) {
+                'aktif' => $factory->approved($approvedAt, $duration, $petugas),
+                'kadaluarsa' => $factory->approved($approvedAt, $duration, $petugas, 'kadaluarsa'),
+                'ditolak' => $factory->rejected(),
+                'dibatalkan' => $factory->cancelled(),
+                default => $factory,
+            };
 
-            Loan::updateOrCreate(
-                ['user_id' => $member->id, 'book_id' => $books[$bookIndex]->id, 'status' => $status],
-                $attributes,
-            );
+            $factory->create();
         }
+    }
+
+    private function member(int $number): User
+    {
+        $email = "anggota{$number}@example.com";
+
+        return User::firstWhere('email', $email) ?? User::factory()->create([
+            'name' => "Anggota {$number}",
+            'email' => $email,
+            'role' => 'user',
+            'phone' => '0812345678'.$number,
+            'address' => 'Jl. Contoh No. '.$number,
+            'password' => Hash::make('12345678'),
+        ]);
     }
 }
