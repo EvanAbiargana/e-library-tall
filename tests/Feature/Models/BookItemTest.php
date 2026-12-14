@@ -26,6 +26,18 @@ test('new items are usable by default', function () {
     expect($item->status)->toBe('tersedia');
 });
 
+test('items added to a book start in new condition', function () {
+    $book = Book::factory()->create();
+
+    expect($book->addItems(1)->first()->fresh()->condition)->toBe('baru');
+});
+
+test('every condition has a label', function () {
+    foreach (BookItem::CONDITIONS as $condition) {
+        expect(BookItem::conditionLabel($condition))->not->toBe('');
+    }
+});
+
 test('usable scope skips damaged and lost items', function () {
     $book = Book::factory()->create();
     BookItem::factory()->for($book)->create();

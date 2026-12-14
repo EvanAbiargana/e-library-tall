@@ -3,8 +3,11 @@
 namespace Database\Seeders;
 
 use App\Models\Book;
+use App\Models\BookBatch;
+use App\Models\BookItem;
 use App\Models\Category;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -13,11 +16,12 @@ use Illuminate\Support\Str;
 /**
  * Buku contoh yang dibuat lewat factory. Cover diunduh sekali dari picsum.photos
  * dan PDF dibuat dengan dompdf, jadi tombol "Baca" langsung berfungsi.
+ *
+ * Setiap buku punya 2 eksemplar dari 2 batch pembelian: eksemplar pertama dari pembelian
+ * awal (kondisi baik), eksemplar kedua dari pembelian tambahan (kondisi baru).
  */
 class BookSeeder extends Seeder
 {
-    private const COPIES_PER_BOOK = 2;
-
     /**
      * @var array<string, list<array{0: string, 1: string}>>
      */
@@ -39,6 +43,9 @@ class BookSeeder extends Seeder
 
     public function run(): void
     {
+        $older = $this->batch('Pembelian awal koleksi', now()->subMonths(6));
+        $newer = $this->batch('Tambahan koleksi', now()->subMonths(2));
+
         foreach (self::BOOKS as $categoryName => $books) {
             $slug = Str::slug($categoryName);
 
@@ -55,7 +62,7 @@ class BookSeeder extends Seeder
                     }
 
                     if ($existing->items()->doesntExist()) {
-                        $existing->addItems(self::COPIES_PER_BOOK);
+                        $this->addCopies($existing, $older, $newer);
                     }
 
                     continue;
@@ -70,9 +77,27 @@ class BookSeeder extends Seeder
                     'file_path' => $this->generatePdf($title, $author),
                 ]);
 
-                $book->addItems(self::COPIES_PER_BOOK);
+                $this->addCopies($book, $older, $newer);
             }
         }
+    }
+
+    /**
+     * Batch contoh dicari lewat keterangannya, jadi seeder aman dijalankan berulang kali.
+     */
+    private function batch(string $notes, CarbonInterface $purchasedAt): BookBatch
+    {
+        return BookBatch::firstWhere('notes', $notes) ?? BookBatch::create([
+            'code' => BookBatch::nextCode(),
+            'purchased_at' => $purchasedAt->toDateString(),
+            'notes' => $notes,
+        ]);
+    }
+
+    private function addCopies(Book $book, BookBatch $older, BookBatch $newer): void
+    {
+        $book->addItems(1, $older)->each(fn (BookItem $item) => $item->update(['condition' => 'baik']));
+        $book->addItems(1, $newer);
     }
 
     /**

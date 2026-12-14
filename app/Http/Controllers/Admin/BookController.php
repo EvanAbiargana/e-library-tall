@@ -6,6 +6,7 @@ use App\DataTables\BooksDataTable;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Book;
+use App\Models\BookBatch;
 use App\Models\Category;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -27,14 +28,17 @@ class BookController extends Controller
     {
         return view('admin.books.create', [
             'categories' => Category::orderBy('name')->get(),
+            'batches' => BookBatch::latest('id')->get(),
         ]);
     }
 
     public function store(Request $request)
     {
         $validated = $request->validate($this->rules(creating: true));
-        $data = Arr::except($validated, ['cover', 'file', 'copies']);
+        $data = Arr::except($validated, ['cover', 'file', 'copies', 'batch_id']);
         $copies = (int) ($validated['copies'] ?? 1);
+        $batchId = (int) ($validated['batch_id'] ?? 0);
+        $batch = $batchId > 0 ? BookBatch::find($batchId) : null;
 
         $coverPath = $filePath = null;
 
@@ -42,13 +46,13 @@ class BookController extends Controller
             $coverPath = $request->file('cover')->store('covers', 'public');
             $filePath = $request->file('file')->store('books', 'local');
 
-            DB::transaction(function () use ($data, $request, $coverPath, $filePath, $copies) {
+            DB::transaction(function () use ($data, $request, $coverPath, $filePath, $copies, $batch) {
                 $book = Book::create($data + [
                     'cover' => $coverPath,
                     'file_path' => $filePath,
                     'file_type' => strtolower($request->file('file')->getClientOriginalExtension()),
                 ]);
-                $book->addItems($copies);
+                $book->addItems($copies, $batch);
                 ActivityLog::record('create_book', "Menambahkan buku: {$book->title} ({$copies} eksemplar)");
             });
         } catch (Throwable $e) {
@@ -78,6 +82,7 @@ class BookController extends Controller
                 ->orderBy('code')
                 ->get(),
             'categories' => Category::orderBy('name')->get(),
+            'batches' => BookBatch::latest('id')->get(),
         ]);
     }
 
@@ -180,6 +185,7 @@ class BookController extends Controller
 
         if ($creating) {
             $rules['copies'] = ['nullable', 'integer', 'min:1', 'max:50'];
+            $rules['batch_id'] = ['nullable', 'exists:book_batches,id'];
         }
 
         return $rules;

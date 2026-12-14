@@ -42,10 +42,11 @@ class Book extends Model
     /**
      * Tambah eksemplar baru dengan kode BK-<id buku>-<nomor urut>. Nomor urut
      * melanjutkan nomor tertinggi yang sudah ada, jadi kode tidak pernah dipakai ulang.
+     * Kalau $batch diisi, semua eksemplar baru dicatat sebagai bagian dari batch itu.
      *
      * @return Collection<int, BookItem>
      */
-    public function addItems(int $count): Collection
+    public function addItems(int $count, ?BookBatch $batch = null): Collection
     {
         $number = (int) $this->items()->pluck('code')
             ->map(fn (string $code) => (int) substr($code, (int) strrpos($code, '-') + 1))
@@ -59,7 +60,7 @@ class Book extends Model
                 $code = sprintf('BK-%05d-%02d', $this->id, $number);
             } while (BookItem::where('code', $code)->exists());
 
-            $created->push($this->items()->create(['code' => $code]));
+            $created->push($this->items()->create(['code' => $code, 'batch_id' => $batch?->id]));
         }
 
         return $created;

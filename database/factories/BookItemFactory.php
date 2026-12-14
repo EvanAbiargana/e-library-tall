@@ -20,6 +20,7 @@ class BookItemFactory extends Factory
             'book_id' => Book::factory(),
             'code' => strtoupper(fake()->unique()->bothify('ITM-????-####')),
             'status' => 'tersedia',
+            'condition' => 'baru',
             'notes' => null,
         ];
     }

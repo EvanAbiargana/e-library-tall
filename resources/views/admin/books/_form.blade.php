@@ -23,6 +23,7 @@
     @unless (isset($book))
         <flux:input name="copies" type="number" min="1" max="50" label="{{ __('Jumlah eksemplar') }}"
                     :value="old('copies', 1)" />
+        @include('admin.books._batch-select')
     @endunless
 
     @if (isset($book) && $book->cover)

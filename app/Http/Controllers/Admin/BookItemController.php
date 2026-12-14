@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Book;
+use App\Models\BookBatch;
 use App\Models\BookItem;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,10 +17,13 @@ class BookItemController extends Controller
     {
         $data = $request->validate([
             'count' => ['required', 'integer', 'min:1', 'max:50'],
+            'batch_id' => ['nullable', 'exists:book_batches,id'],
         ]);
         $count = (int) $data['count'];
 
-        $book->addItems($count);
+        $batchId = (int) ($data['batch_id'] ?? 0);
+
+        $book->addItems($count, $batchId > 0 ? BookBatch::find($batchId) : null);
         ActivityLog::record('create_item', "Menambahkan {$count} eksemplar: {$book->title}");
 
         return back()->with('success', __(':count eksemplar ditambahkan.', ['count' => $count]));
@@ -29,11 +33,13 @@ class BookItemController extends Controller
     {
         $data = $request->validate([
             'status' => ['required', Rule::in(BookItem::STATUSES)],
+            'condition' => ['required', Rule::in(BookItem::CONDITIONS)],
+            'batch_id' => ['nullable', 'exists:book_batches,id'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
         $item->update($data);
-        ActivityLog::record('update_item', "Mengubah eksemplar {$item->code} ({$item->status})");
+        ActivityLog::record('update_item', "Mengubah eksemplar {$item->code} ({$item->status}, kondisi {$item->condition})");
 
         return back()->with('success', __('Eksemplar diperbarui.'));
     }
