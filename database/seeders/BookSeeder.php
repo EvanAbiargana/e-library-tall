@@ -10,8 +10,14 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
+/**
+ * Buku contoh yang dibuat lewat factory. Cover diunduh sekali dari picsum.photos
+ * dan PDF dibuat dengan dompdf, jadi tombol "Baca" langsung berfungsi.
+ */
 class BookSeeder extends Seeder
 {
+    private const COPIES_PER_BOOK = 2;
+
     /**
      * @var array<string, list<array{0: string, 1: string}>>
      */
@@ -48,10 +54,14 @@ class BookSeeder extends Seeder
                         $existing->update(['cover' => $this->downloadCover(Str::slug($title))]);
                     }
 
+                    if ($existing->items()->doesntExist()) {
+                        $existing->addItems(self::COPIES_PER_BOOK);
+                    }
+
                     continue;
                 }
 
-                Book::factory()->for($category)->create([
+                $book = Book::factory()->for($category)->create([
                     'title' => $title,
                     'author' => $author,
                     'publisher' => 'Penerbit Contoh',
@@ -59,6 +69,8 @@ class BookSeeder extends Seeder
                     'cover' => $this->downloadCover(Str::slug($title)),
                     'file_path' => $this->generatePdf($title, $author),
                 ]);
+
+                $book->addItems(self::COPIES_PER_BOOK);
             }
         }
     }

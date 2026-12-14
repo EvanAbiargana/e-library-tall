@@ -12,6 +12,7 @@ class HomeController extends Controller
     public function index(Request $request)
     {
         $books = Book::with('category:id,name')
+            ->withStock()
             ->when($request->search, fn ($q, $s) => $q->where(
                 fn ($w) => $w->where('title', 'like', "%{$s}%")->orWhere('author', 'like', "%{$s}%")
             ))

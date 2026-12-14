@@ -1,0 +1,239 @@
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\ExampleTest[39m
+  [32;1m✓[39;22m[90m [39m[90mthat true is true[39m
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\LoanReadableTest[39m
+  [32;1m✓[39;22m[90m [39m[90mactive loan that has not expired is readable[39m[90m                        [39m [90m0.11s[39m  
+  [32;1m✓[39;22m[90m [39m[90mactive loan past its expiry time is not readable[39m[90m                    [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mloan that is not active is never readable with ('pending')[39m[90m          [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mloan that is not active is never readable with ('ditolak')[39m[90m          [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mloan that is not active is never readable with ('kadaluarsa')[39m[90m       [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mloan that is not active is never readable with ('dibatalkan')[39m[90m       [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mloan without expiry date is not readable[39m[90m                            [39m [90m0.01s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Unit\UserRoleTest[39m
+  [32;1m✓[39;22m[90m [39m[90madmin role is detected[39m[90m                                              [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpetugas role is detected[39m[90m                                            [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mregular member is neither admin nor petugas[39m[90m                         [39m [90m0.01s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Auth\AuthenticationTest[39m
+  [32;1m✓[39;22m[90m [39m[90mlogin screen can be rendered[39m[90m                                        [39m [90m0.08s[39m  
+  [32;1m✓[39;22m[90m [39m[90musers can authenticate using the login screen[39m[90m                       [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90musers can not authenticate with invalid password[39m[90m                    [39m [90m0.22s[39m  
+  [32;1m✓[39;22m[90m [39m[90musers can logout[39m[90m                                                    [39m [90m0.02s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Auth\PasswordResetTest[39m
+  [32;1m✓[39;22m[90m [39m[90mreset password link screen can be rendered[39m[90m                          [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mreset password link can be requested[39m[90m                                [39m [90m0.22s[39m  
+  [32;1m✓[39;22m[90m [39m[90mreset password screen can be rendered[39m[90m                               [39m [90m0.23s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpassword can be reset with valid token[39m[90m                              [39m [90m0.24s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Auth\RegistrationTest[39m
+  [32;1m✓[39;22m[90m [39m[90mregistration screen can be rendered[39m[90m                                 [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mnew users can register[39m[90m                                              [39m [90m0.02s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Console\SalinDataLaragonTest[39m
+  [32;1m✓[39;22m[90m [39m[90mthe data:salin-laragon command is registered[39m[90m                        [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mthe command refuses to run when the main database is not PostgreSQL[39m[90m [39m [90m0.01s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\DashboardTest[39m
+  [32;1m✓[39;22m[90m [39m[90mguests are redirected to the login page[39m[90m                             [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can visit the dashboard[39m[90m                                       [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpetugas can visit the dashboard[39m[90m                                     [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mregular members are redirected from the dashboard to the home page[39m[90m  [39m [90m0.01s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Database\FactoryAndSeederTest[39m
+  [32;1m✓[39;22m[90m [39m[90mfactories build a valid book with category, and loan with user and[39m[90m… [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mmodel relationships are connected[39m[90m                                   [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdatabase seeder creates one account for each role[39m[90m                   [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mrunning the seeder twice does not duplicate accounts[39m[90m                [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdeleting a book also deletes its loans (cascade)[39m[90m                    [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdeleting a petugas keeps the loan but clears approved_by[39m[90m            [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcategory name must be unique at the database level[39m[90m                  [39m [90m0.01s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\ExampleTest[39m
+  [32;1m✓[39;22m[90m [39m[90mreturns a successful response[39m[90m                                       [39m [90m0.02s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Http\Admin\ActivityLogTest[39m
+  [32;1m✓[39;22m[90m [39m[90madmin can open the activity log page[39m[90m                                [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90ma successful login is recorded[39m[90m                                      [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90ma logout is recorded[39m[90m                                                [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mActivityLog::record stores the acting user and description[39m[90m          [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdeleting a user keeps their logs but clears user_id[39m[90m                 [39m [90m0.01s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Http\Admin\BookTest[39m
+  [32;1m✓[39;22m[90m [39m[90madmin can open the create and edit book pages[39m[90m                       [39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can add a book with cover and pdf file[39m[90m                        [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mbook form rejects missing or invalid input with dataset "no title"[39m[90m  [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mbook form rejects missing or invalid input with dataset "no author"[39m[90m [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mbook form rejects missing or invalid input with dataset "unknown ca[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mbook form rejects missing or invalid input with dataset "year in th[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mbook form rejects missing or invalid input with dataset "cover is n[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mbook form rejects missing or invalid input with dataset "file is no[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90muploaded files must have the right type and size[39m[90m                    [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcover and file are required when adding a book[39m[90m                      [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can update book data without uploading new files[39m[90m              [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mreplacing the cover removes the old cover file[39m[90m                      [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdeleting a book also removes its files[39m[90m                              [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90ma book with pending or active loans cannot be deleted with ('pendin[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90ma book with pending or active loans cannot be deleted with ('active[39m[90m…[39m [90m0.02s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Http\Admin\CategoryTest[39m
+  [32;1m✓[39;22m[90m [39m[90madmin can open the create and edit category pages[39m[90m                   [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can create a category[39m[90m                                         [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcategory name is required and must be unique[39m[90m                        [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can rename a category and the slug follows[39m[90m                    [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90ma category can be saved again with its own name[39m[90m                     [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can delete an empty category[39m[90m                                  [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90ma category that still has books cannot be deleted[39m[90m                   [39m [90m0.01s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Http\Admin\UserTest[39m
+  [32;1m✓[39;22m[90m [39m[90madmin can open the create and edit user pages[39m[90m                       [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can create a user with any role with ('admin')[39m[90m                [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can create a user with any role with ('petugas')[39m[90m              [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can create a user with any role with ('user')[39m[90m                 [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90muser form rejects invalid input with dataset "invalid email"[39m[90m        [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90muser form rejects invalid input with dataset "invalid role"[39m[90m         [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90muser form rejects invalid input with dataset "no phone"[39m[90m             [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90muser form rejects invalid input with dataset "no address"[39m[90m           [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90muser form rejects invalid input with dataset "password not confirme[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90memail must be unique[39m[90m                                                [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can update another user[39m[90m                                       [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mleaving the password blank keeps the old password[39m[90m                   [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin cannot lower their own role or deactivate themselves via the[39m[90m… [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can deactivate and reactivate another user[39m[90m                    [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin cannot deactivate their own account[39m[90m                           [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can delete a user without open loans[39m[90m                          [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin cannot delete their own account[39m[90m                               [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90ma user with pending or active loans cannot be deleted[39m[90m               [39m [90m0.02s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Http\Manage\LoanManagementTest[39m
+  [32;1m✓[39;22m[90m [39m[90mpetugas can approve a pending loan[39m[90m                                  [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpetugas can reject a pending loan[39m[90m                                   [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mapproval needs a valid duration of 3, 7 or 14 days with (null)[39m[90m      [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mapproval needs a valid duration of 3, 7 or 14 days with ('5')[39m[90m       [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mapproval needs a valid duration of 3, 7 or 14 days with ('30')[39m[90m      [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90maction must be approve or reject[39m[90m                                    [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90ma loan that was already processed cannot be processed again[39m[90m         [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mregular members cannot approve loans[39m[90m                                [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mopening the loan list expires overdue loans[39m[90m                         [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[37madmin override[39m[90m → admin can open the override form[39m[90m                   [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[37madmin override[39m[90m → petugas cannot use the override feature[39m[90m            [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[37madmin override[39m[90m → admin can force a pending loan to active[39m[90m           [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[37madmin override[39m[90m → override needs a reason of at least 5 characters[39m[90m   [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[37madmin override[39m[90m → override rejects an unknown status[39m[90m                 [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[37madmin override[39m[90m → overriding to rejected clears the approval data[39m[90m    [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[37madmin override[39m[90m → overriding to expired revokes access immediately[39m[90m   [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[37madmin override[39m[90m → a loan that was never approved cannot be set to ex[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[37madmin override[39m[90m → an active loan cannot get an expiry date in the pa[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[37madmin override[39m[90m → a user cannot end up with two open loans for the s[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[37madmin override[39m[90m → overriding with identical values reports no change[39m[90m [39m [90m0.02s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Http\Manage\ReportTest[39m
+  [32;1m✓[39;22m[90m [39m[90mreport page can be opened[39m[90m                                           [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mprint view shows all loans when there is no filter[39m[90m                  [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mprint view respects the status filter[39m[90m                               [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mprint view respects the date range[39m[90m                                  [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mreport filters are validated with dataset "unknown status"[39m[90m          [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mreport filters are validated with dataset "invalid date"[39m[90m            [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mreport filters are validated with dataset "end before start"[39m[90m        [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mreport can be downloaded as excel[39m[90m                                   [39m [90m0.05s[39m  
+  [32;1m✓[39;22m[90m [39m[90mreport can be downloaded as pdf[39m[90m                                     [39m [90m0.20s[39m  
+  [32;1m✓[39;22m[90m [39m[90mregular members cannot open reports with ('manage.reports.index')[39m[90m   [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mregular members cannot open reports with ('manage.reports.print')[39m[90m   [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mregular members cannot open reports with ('manage.reports.excel')[39m[90m   [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mregular members cannot open reports with ('manage.reports.pdf')[39m[90m     [39m [90m0.01s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Http\PublicPagesTest[39m
+  [32;1m✓[39;22m[90m [39m[90mhome page lists books for guests[39m[90m                                    [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mhome page search filters by title[39m[90m                                   [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mhome page search also matches the author[39m[90m                            [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mhome page can be filtered by category[39m[90m                               [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mlocale can be switched and is remembered in a cookie with ('id')[39m[90m    [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mlocale can be switched and is remembered in a cookie with ('en')[39m[90m    [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mlocale can be switched and is remembered in a cookie with ('zh_CN')[39m[90m [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90munknown locale returns 404[39m[90m                                          [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mlocale cookie changes the application language[39m[90m                      [39m [90m0.01s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Http\RoleAccessTest[39m
+  [32;1m✓[39;22m[90m [39m[90mguests are redirected to the login page with ('dashboard')[39m[90m          [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mguests are redirected to the login page with ('my-loans.index')[39m[90m     [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mguests are redirected to the login page with ('manage.loans.index')[39m[90m [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mguests are redirected to the login page with ('manage.reports.index[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mguests are redirected to the login page with ('admin.books.index')[39m[90m  [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mguests are redirected to the login page with ('admin.users.index')[39m[90m  [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mguests are redirected to the login page with ('admin.categories.ind[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mguests are redirected to the login page with ('admin.activity-logs.[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mregular members cannot open staff or admin pages with ('manage.loan[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mregular members cannot open staff or admin pages with ('manage.repo[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mregular members cannot open staff or admin pages with ('admin.books[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mregular members cannot open staff or admin pages with ('admin.users[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mregular members cannot open staff or admin pages with ('admin.categ[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mregular members cannot open staff or admin pages with ('admin.activ[39m[90m…[39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpetugas can open staff pages with ('manage.loans.index')[39m[90m            [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpetugas can open staff pages with ('manage.reports.index')[39m[90m          [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpetugas cannot open admin pages with ('admin.books.index')[39m[90m          [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpetugas cannot open admin pages with ('admin.users.index')[39m[90m          [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpetugas cannot open admin pages with ('admin.categories.index')[39m[90m     [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpetugas cannot open admin pages with ('admin.activity-logs.index')[39m[90m  [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can open staff and admin pages with ('manage.loans.index')[39m[90m    [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can open staff and admin pages with ('manage.reports.index')[39m[90m  [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can open staff and admin pages with ('admin.books.index')[39m[90m     [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can open staff and admin pages with ('admin.users.index')[39m[90m     [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can open staff and admin pages with ('admin.categories.index'[39m[90m…[39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90madmin can open staff and admin pages with ('admin.activity-logs.ind[39m[90m…[39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90monly regular members can open the my-loans page with ('admin')[39m[90m      [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90monly regular members can open the my-loans page with ('petugas')[39m[90m    [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mregular members can open the my-loans page[39m[90m                          [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdeactivated accounts are logged out and sent to the login page[39m[90m      [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mdeactivated staff are blocked by the role check too[39m[90m                 [39m [90m0.02s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Http\User\MyLoanTest[39m
+  [32;1m✓[39;22m[90m [39m[90mmember can request a loan[39m[90m                                           [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mrequesting a loan is written to the application log[39m[90m                 [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90ma loan request needs an existing book[39m[90m                               [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mthe same book cannot be requested twice[39m[90m                             [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90ma member can have at most 3 pending or active loans[39m[90m                 [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mexpired loans do not count towards the limit of 3[39m[90m                   [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mmember can cancel their own pending request[39m[90m                         [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90ma request that was already processed cannot be cancelled[39m[90m            [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mmember cannot cancel someone else's request[39m[90m                         [39m [90m0.02s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Http\User\ReadBookTest[39m
+  [32;1m✓[39;22m[90m [39m[90mmember can open the reader for an active loan[39m[90m                       [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mreader redirects when the loan has expired[39m[90m                          [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mreader redirects when the loan is still pending[39m[90m                     [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mmember cannot read a book from someone else's loan[39m[90m                  [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mstream returns the pdf with no-cache and nosniff headers[39m[90m            [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mstream refuses to be opened directly as a document or iframe with ([39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mstream refuses to be opened directly as a document or iframe with ([39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mstream refuses to be opened directly as a document or iframe with ([39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mstream refuses to be opened directly as a document or iframe with ([39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mstream is forbidden once the loan has expired[39m[90m                       [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mstream returns 404 when the file is missing from storage[39m[90m            [39m [90m0.02s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Models\LoanTest[39m
+  [32;1m✓[39;22m[90m [39m[90mapprove() activates the loan and sets approver and expiry[39m[90m           [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mexpireOverdue() only expires active loans past their deadline[39m[90m       [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90man active loan expires once time travels past its deadline[39m[90m          [39m [90m0.01s[39m  
+  [32;1m✓[39;22m[90m [39m[90mfilterReport() filters by status[39m[90m                                    [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mfilterReport() filters by date range[39m[90m                                [39m [90m0.02s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Settings\ProfileUpdateTest[39m
+  [32;1m✓[39;22m[90m [39m[90mprofile page is displayed[39m[90m                                           [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90mprofile information can be updated[39m[90m                                  [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90memail is stored in lowercase so the user can still log in[39m[90m           [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90memail must be unique regardless of case[39m[90m                             [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90memail verification status is unchanged when email address is unchan[39m[90m…[39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90muser can delete their account[39m[90m                                       [39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcorrect password must be provided to delete account[39m[90m                 [39m [90m0.02s[39m  
+
+  [30;42;1m PASS [39;49;22m[39m Tests\Feature\Settings\SecurityTest[39m
+  [32;1m✓[39;22m[90m [39m[90msecurity settings page can be rendered[39m[90m                              [39m [90m0.03s[39m  
+  [32;1m✓[39;22m[90m [39m[90msecurity settings page renders without two factor when feature is d[39m[90m…[39m [90m0.02s[39m  
+  [32;1m✓[39;22m[90m [39m[90mpassword can be updated[39m[90m                                             [39m [90m0.04s[39m  
+  [32;1m✓[39;22m[90m [39m[90mcorrect password must be provided to update password[39m[90m                [39m [90m0.03s[39m  
+
+  [90mTests:[39m    [32;1m189 passed[39;22m[90m (436 assertions)[39m
+  [90mDuration:[39m [39m4.70s[39m
+

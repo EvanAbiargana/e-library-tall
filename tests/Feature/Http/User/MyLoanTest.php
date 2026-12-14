@@ -1,9 +1,18 @@
 <?php
 
 use App\Models\Book;
+use App\Models\BookItem;
 use App\Models\Loan;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
+
+function bookWithItems(int $copies = 1): Book
+{
+    $book = Book::factory()->create();
+    $book->addItems($copies);
+
+    return $book;
+}
 
 beforeEach(function () {
     $this->member = User::factory()->create();
@@ -11,7 +20,7 @@ beforeEach(function () {
 });
 
 test('member can request a loan', function () {
-    $book = Book::factory()->create();
+    $book = bookWithItems();
 
     $this->post(route('my-loans.store'), ['book_id' => $book->id])
         ->assertSessionHas('success');
@@ -27,7 +36,7 @@ test('member can request a loan', function () {
 test('requesting a loan is written to the application log', function () {
     // Mocking: Log::spy() merekam pemanggilan tanpa menulis ke file log
     Log::spy();
-    $book = Book::factory()->create();
+    $book = bookWithItems();
 
     $this->post(route('my-loans.store'), ['book_id' => $book->id]);
 
@@ -44,7 +53,7 @@ test('a loan request needs an existing book', function () {
 });
 
 test('the same book cannot be requested twice', function () {
-    $book = Book::factory()->create();
+    $book = bookWithItems();
 
     $this->post(route('my-loans.store'), ['book_id' => $book->id]);
     $this->post(route('my-loans.store'), ['book_id' => $book->id])
@@ -55,7 +64,7 @@ test('the same book cannot be requested twice', function () {
 
 test('a member can have at most 3 pending or active loans', function () {
     Loan::factory()->count(3)->for($this->member)->create();
-    $fourth = Book::factory()->create();
+    $fourth = bookWithItems();
 
     $this->post(route('my-loans.store'), ['book_id' => $fourth->id])
         ->assertSessionHas('error');
@@ -65,7 +74,7 @@ test('a member can have at most 3 pending or active loans', function () {
 
 test('expired loans do not count towards the limit of 3', function () {
     Loan::factory()->count(3)->overdue()->for($this->member)->create();
-    $book = Book::factory()->create();
+    $book = bookWithItems();
 
     $this->post(route('my-loans.store'), ['book_id' => $book->id])
         ->assertSessionHas('success');
@@ -99,4 +108,62 @@ test('member cannot cancel someone else\'s request', function () {
     $this->delete(route('my-loans.destroy', $loan))->assertForbidden();
 
     expect($loan->refresh()->status)->toBe('pending');
+});
+
+test('a request is rejected when every copy is on loan', function () {
+    $book = bookWithItems(2);
+    foreach ($book->items as $item) {
+        Loan::factory()->active()->forItem($item)->create();
+    }
+
+    $this->post(route('my-loans.store'), ['book_id' => $book->id])
+        ->assertSessionHas('error');
+
+    expect(Loan::where('user_id', $this->member->id)->count())->toBe(0);
+});
+
+test('a request is accepted while at least one copy is free', function () {
+    $book = bookWithItems(2);
+    Loan::factory()->active()->forItem($book->items->first())->create();
+
+    $this->post(route('my-loans.store'), ['book_id' => $book->id])
+        ->assertSessionHas('success');
+
+    $this->assertDatabaseHas('loans', ['user_id' => $this->member->id, 'book_id' => $book->id, 'status' => 'pending']);
+});
+
+test('a copy that is back after its loan ran out can be requested again', function () {
+    $book = bookWithItems(1);
+    Loan::factory()->overdue()->forItem($book->items->first())->create();
+
+    $this->post(route('my-loans.store'), ['book_id' => $book->id])
+        ->assertSessionHas('success');
+});
+
+test('a request is rejected when the book has no copies yet', function () {
+    $book = Book::factory()->create();
+
+    $this->post(route('my-loans.store'), ['book_id' => $book->id])
+        ->assertSessionHas('error');
+
+    $this->assertDatabaseCount('loans', 0);
+});
+
+test('damaged and lost copies cannot be requested', function () {
+    $book = Book::factory()->create();
+    BookItem::factory()->damaged()->for($book)->create();
+    BookItem::factory()->lost()->for($book)->create();
+
+    $this->post(route('my-loans.store'), ['book_id' => $book->id])
+        ->assertSessionHas('error');
+
+    $this->assertDatabaseCount('loans', 0);
+});
+
+test('pending requests of other members do not use up a copy', function () {
+    $book = bookWithItems(1);
+    Loan::factory()->create(['book_id' => $book->id]);
+
+    $this->post(route('my-loans.store'), ['book_id' => $book->id])
+        ->assertSessionHas('success');
 });

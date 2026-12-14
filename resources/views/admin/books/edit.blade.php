@@ -8,5 +8,7 @@
             'action' => route('admin.books.update', $book),
             'book' => $book,
         ])
+
+        @include('admin.books._items', ['book' => $book, 'items' => $items])
     </div>
 </x-layouts::app>

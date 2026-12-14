@@ -2,11 +2,14 @@
 
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\BookController;
+use App\Http\Controllers\Admin\BookItemController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\Manage\AnalyticsController;
+use App\Http\Controllers\Manage\AnalyticsExportController;
 use App\Http\Controllers\Manage\LoanController;
 use App\Http\Controllers\Manage\ReportController;
 use App\Http\Controllers\User\MyLoanController;
@@ -32,6 +35,9 @@ Route::middleware(['auth', 'role:admin,petugas'])
     ->name('manage.')
     ->group(function () {
         Route::resource('loans', LoanController::class)->only(['index', 'update']);
+        Route::get('analytics', AnalyticsController::class)->name('analytics.index');
+        Route::get('analytics/excel', [AnalyticsExportController::class, 'excel'])->name('analytics.excel');
+        Route::get('analytics/pdf', [AnalyticsExportController::class, 'pdf'])->name('analytics.pdf');
         Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('reports/print', [ReportController::class, 'print'])->name('reports.print');
         Route::get('reports/excel', [ReportController::class, 'excel'])->name('reports.excel');
@@ -46,6 +52,9 @@ Route::middleware(['auth', 'role:admin'])
         Route::resource('users', UserController::class)->except('show');
         Route::patch('users/{user}/toggle', [UserController::class, 'toggle'])->name('users.toggle');
         Route::resource('books', BookController::class)->except('show');
+        Route::post('books/{book}/items', [BookItemController::class, 'store'])->name('books.items.store');
+        Route::patch('items/{item}', [BookItemController::class, 'update'])->name('items.update');
+        Route::delete('items/{item}', [BookItemController::class, 'destroy'])->name('items.destroy');
         Route::get('activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
         Route::get('loans/{loan}/override', [LoanController::class, 'overrideForm'])->name('loans.override.form');
         Route::put('loans/{loan}/override', [LoanController::class, 'override'])->name('loans.override');

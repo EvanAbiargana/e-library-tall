@@ -20,6 +20,11 @@
                 :value="old('year', $book->year ?? '')" />
     <flux:textarea name="description" label="{{ __('Deskripsi') }}" rows="3">{{ old('description', $book->description ?? '') }}</flux:textarea>
 
+    @unless (isset($book))
+        <flux:input name="copies" type="number" min="1" max="50" label="{{ __('Jumlah eksemplar') }}"
+                    :value="old('copies', 1)" />
+    @endunless
+
     @if (isset($book) && $book->cover)
         <img src="{{ asset('storage/'.$book->cover) }}" alt="{{ __('Cover saat ini') }}" class="h-32 w-auto rounded">
     @endif

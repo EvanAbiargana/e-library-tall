@@ -38,6 +38,7 @@ class BooksDataTable extends DataTable
         return $model->newQuery()
             ->with('category:id,name')
             ->select('books.*')
+            ->withCount('items')
             ->when(request('category_id'), fn ($q, $id) => $q->where('books.category_id', $id));
     }
 
@@ -64,6 +65,7 @@ class BooksDataTable extends DataTable
             Column::make('category.name')->title(__('Kategori')),
             Column::make('year')->title(__('Tahun')),
             Column::make('file_type')->title(__('Format')),
+            Column::make('items_count')->title(__('Eksemplar'))->searchable(false),
             Column::computed('action')->title('')->exportable(false)->printable(false)->width(90)->addClass('text-right'),
         ];
     }

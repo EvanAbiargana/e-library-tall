@@ -83,6 +83,14 @@
                                         <flux:text size="sm">{{ $book->year }}</flux:text>
                                     @endif
                                 </div>
+                                @php($available = $book->availableCount())
+                                @if ($book->usable_items_count === 0)
+                                    <flux:badge size="sm" color="zinc">{{ __('Belum ada eksemplar') }}</flux:badge>
+                                @else
+                                    <flux:badge size="sm" :color="$available > 0 ? 'green' : 'red'">
+                                        {{ __('Tersedia :available dari :total', ['available' => $available, 'total' => $book->usable_items_count]) }}
+                                    </flux:badge>
+                                @endif
                             </div>
 
                             @guest
@@ -91,7 +99,7 @@
                                 @if (auth()->user()->role === 'user')
                                     @if (in_array($book->id, $myLoanBookIds, true))
                                         <flux:badge color="amber" class="justify-center">{{ __('Diajukan / sedang dipinjam') }}</flux:badge>
-                                    @else
+                                    @elseif ($book->availableCount() > 0)
                                         <form method="POST" action="{{ route('my-loans.store') }}">
                                             @csrf
                                             <input type="hidden" name="book_id" value="{{ $book->id }}">

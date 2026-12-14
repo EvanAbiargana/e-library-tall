@@ -90,7 +90,7 @@ class ReportController extends Controller
 
         Loan::expireOverdue();
 
-        $loans = Loan::with(['user:id,name,email', 'book:id,title,author', 'approver:id,name'])
+        $loans = Loan::with(['user:id,name,email', 'book:id,title,author', 'bookItem:id,code', 'approver:id,name'])
             ->filterReport($status, $from, $to)
             ->orderBy('requested_at')
             ->get();

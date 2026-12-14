@@ -6,6 +6,7 @@ $protectedPages = [
     'dashboard',
     'my-loans.index',
     'manage.loans.index',
+    'manage.analytics.index',
     'manage.reports.index',
     'admin.books.index',
     'admin.users.index',
@@ -13,7 +14,7 @@ $protectedPages = [
     'admin.activity-logs.index',
 ];
 
-$staffPages = ['manage.loans.index', 'manage.reports.index'];
+$staffPages = ['manage.loans.index', 'manage.analytics.index', 'manage.reports.index'];
 $adminPages = ['admin.books.index', 'admin.users.index', 'admin.categories.index', 'admin.activity-logs.index'];
 
 test('guests are redirected to the login page', function (string $route) {

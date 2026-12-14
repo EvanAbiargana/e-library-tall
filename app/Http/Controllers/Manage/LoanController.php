@@ -30,21 +30,25 @@ class LoanController extends Controller
         ]);
 
         try {
-            $processed = DB::transaction(function () use ($loan, $data) {
+            $result = DB::transaction(function () use ($loan, $data) {
                 $loan = Loan::whereKey($loan->id)->lockForUpdate()->firstOrFail();
                 if ($loan->status !== 'pending') {
-                    return false;
+                    return 'processed';
                 }
 
-                if ($data['action'] === 'approve') {
-                    $loan->approve(auth()->user(), (int) $data['duration_days']);
-                    ActivityLog::record('approve_loan', "Menyetujui peminjaman #{$loan->id} ({$data['duration_days']} hari)");
-                } else {
+                if ($data['action'] === 'reject') {
                     $loan->update(['status' => 'ditolak']);
                     ActivityLog::record('reject_loan', "Menolak peminjaman #{$loan->id}");
+
+                    return 'ok';
                 }
 
-                return true;
+                if (! $loan->approve(auth()->user(), (int) $data['duration_days'])) {
+                    return 'no_stock';
+                }
+                ActivityLog::record('approve_loan', "Menyetujui peminjaman #{$loan->id} ({$data['duration_days']} hari, eksemplar {$loan->bookItem->code})");
+
+                return 'ok';
             });
         } catch (Throwable $e) {
             Log::error('loan.update_failed', ['loan_id' => $loan->id, 'error' => $e->getMessage()]);
@@ -52,8 +56,12 @@ class LoanController extends Controller
             return back()->with('error', __('Gagal memproses peminjaman. Silakan coba lagi.'));
         }
 
-        if (! $processed) {
+        if ($result === 'processed') {
             return back()->with('error', __('Peminjaman ini sudah diproses sebelumnya.'));
+        }
+
+        if ($result === 'no_stock') {
+            return back()->with('error', __('Tidak ada eksemplar yang bebas untuk buku ini. Tambah eksemplar atau tunggu peminjaman lain berakhir.'));
         }
 
         Log::info('loan.processed', ['loan_id' => $loan->id, 'action' => $data['action'], 'by' => auth()->id()]);
@@ -111,6 +119,17 @@ class LoanController extends Controller
                     return 'past';
                 }
 
+                // Dari status lain menjadi aktif: ambil satu eksemplar bebas
+                if ($loan->status !== 'aktif') {
+                    $item = $loan->book->claimFreeItem();
+
+                    if (! $item) {
+                        return 'no_stock';
+                    }
+
+                    $changes['book_item_id'] = $item->id;
+                }
+
                 $changes += [
                     'duration_days' => (int) $data['duration_days'],
                     'approved_by' => $loan->status === 'aktif' ? $loan->approved_by : auth()->id(),
@@ -124,7 +143,7 @@ class LoanController extends Controller
                     : now();
             } else {
                 // pending, ditolak, dibatalkan: data persetujuan dikosongkan
-                $changes += ['duration_days' => null, 'approved_by' => null, 'approved_at' => null, 'expires_at' => null];
+                $changes += ['book_item_id' => null, 'duration_days' => null, 'approved_by' => null, 'approved_at' => null, 'expires_at' => null];
             }
 
             $loan->fill($changes);
@@ -153,6 +172,7 @@ class LoanController extends Controller
             'never_approved' => 'Gagal: peminjaman yang belum pernah disetujui tidak bisa dijadikan kadaluarsa.',
             'past' => 'Gagal: tanggal berakhir sudah lewat. Isi "Berakhir pada" dengan waktu di masa depan.',
             'nochange' => 'Tidak ada perubahan yang disimpan.',
+            'no_stock' => 'Gagal: tidak ada eksemplar yang bebas untuk buku ini.',
         ];
 
         if ($result !== 'ok') {

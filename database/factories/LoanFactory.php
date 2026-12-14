@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Book;
+use App\Models\BookItem;
 use App\Models\Loan;
 use App\Models\User;
 use Carbon\CarbonInterface;
@@ -84,5 +85,12 @@ class LoanFactory extends Factory
     public function cancelled(): static
     {
         return $this->state(['status' => 'dibatalkan']);
+    }
+
+    public function forItem(?BookItem $item): static
+    {
+        return $this->state(fn () => $item
+            ? ['book_id' => $item->book_id, 'book_item_id' => $item->id]
+            : []);
     }
 }

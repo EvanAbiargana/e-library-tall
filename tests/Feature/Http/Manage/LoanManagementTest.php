@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Book;
+use App\Models\BookItem;
 use App\Models\Loan;
 use App\Models\User;
 
@@ -11,16 +13,55 @@ beforeEach(function () {
 test('petugas can approve a pending loan', function () {
     $this->freezeSecond();
     $loan = Loan::factory()->create();
+    $item = BookItem::factory()->for($loan->book)->create();
 
     $this->put(route('manage.loans.update', $loan), ['action' => 'approve', 'duration_days' => 7])
         ->assertSessionHas('success');
 
     $loan->refresh();
     expect($loan->status)->toBe('aktif')
+        ->and($loan->book_item_id)->toBe($item->id)
         ->and($loan->duration_days)->toBe(7)
         ->and($loan->approved_by)->toBe($this->petugas->id)
         ->and($loan->expires_at->equalTo(now()->addDays(7)))->toBeTrue();
     $this->assertDatabaseHas('activity_logs', ['activity' => 'approve_loan']);
+});
+
+test('approval fails when the book has no free copy', function () {
+    $loan = Loan::factory()->create();
+
+    $this->put(route('manage.loans.update', $loan), ['action' => 'approve', 'duration_days' => 7])
+        ->assertSessionHas('error');
+
+    expect($loan->refresh()->status)->toBe('pending')
+        ->and($loan->book_item_id)->toBeNull();
+    $this->assertDatabaseMissing('activity_logs', ['activity' => 'approve_loan']);
+});
+
+test('two loans for the same book never get the same copy', function () {
+    $book = Book::factory()->create();
+    BookItem::factory()->count(2)->for($book)->create();
+    $first = Loan::factory()->create(['book_id' => $book->id]);
+    $second = Loan::factory()->create(['book_id' => $book->id]);
+    $third = Loan::factory()->create(['book_id' => $book->id]);
+
+    foreach ([$first, $second, $third] as $loan) {
+        $this->put(route('manage.loans.update', $loan), ['action' => 'approve', 'duration_days' => 7]);
+    }
+
+    expect($first->refresh()->book_item_id)->not->toBeNull()
+        ->and($second->refresh()->book_item_id)->not->toBeNull()
+        ->and($first->book_item_id)->not->toBe($second->book_item_id)
+        ->and($third->refresh()->status)->toBe('pending');
+});
+
+test('rejecting a loan does not use up a copy', function () {
+    $loan = Loan::factory()->create();
+    BookItem::factory()->for($loan->book)->create();
+
+    $this->put(route('manage.loans.update', $loan), ['action' => 'reject']);
+
+    expect(Book::withStock()->find($loan->book_id)->availableCount())->toBe(1);
 });
 
 test('petugas can reject a pending loan', function () {
@@ -100,6 +141,7 @@ describe('admin override', function () {
     test('admin can force a pending loan to active', function () {
         $this->freezeSecond();
         $loan = Loan::factory()->create();
+        $item = BookItem::factory()->for($loan->book)->create();
 
         $this->put(route('admin.loans.override', $loan), [
             'status' => 'aktif',
@@ -109,10 +151,31 @@ describe('admin override', function () {
 
         $loan->refresh();
         expect($loan->status)->toBe('aktif')
+            ->and($loan->book_item_id)->toBe($item->id)
             ->and($loan->duration_days)->toBe(14)
             ->and($loan->approved_by)->toBe($this->admin->id)
             ->and($loan->expires_at->equalTo(now()->addDays(14)))->toBeTrue();
         $this->assertDatabaseHas('activity_logs', ['activity' => 'override_loan']);
+    });
+
+    test('forcing a loan to active fails when there is no free copy', function () {
+        $loan = Loan::factory()->create();
+
+        $this->put(route('admin.loans.override', $loan), [
+            'status' => 'aktif', 'duration_days' => 7, 'reason' => 'Alasan cukup',
+        ])->assertSessionHas('error');
+
+        expect($loan->refresh()->status)->toBe('pending');
+    });
+
+    test('overriding an active loan to rejected releases its copy', function () {
+        $item = BookItem::factory()->create();
+        $loan = Loan::factory()->active()->forItem($item)->create();
+
+        $this->put(route('admin.loans.override', $loan), ['status' => 'ditolak', 'reason' => 'Salah setujui']);
+
+        expect($loan->refresh()->book_item_id)->toBeNull()
+            ->and(Book::withStock()->find($item->book_id)->availableCount())->toBe(1);
     });
 
     test('override needs a reason of at least 5 characters', function () {

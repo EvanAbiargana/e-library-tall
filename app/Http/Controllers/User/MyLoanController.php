@@ -5,6 +5,7 @@ namespace App\Http\Controllers\User;
 use App\DataTables\MyLoansDataTable;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\Book;
 use App\Models\Loan;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -40,6 +41,10 @@ class MyLoanController extends Controller
                 if ($activeLoans()->where('book_id', $data['book_id'])->exists()) {
                     return 'dup';
                 }
+                // Pemeriksaan awal; yang menentukan tetap saat petugas menyetujui (dengan penguncian)
+                if (Book::withStock()->findOrFail((int) $data['book_id'])->availableCount() < 1) {
+                    return 'no_stock';
+                }
 
                 $loan = Loan::create([
                     'user_id' => $user->id,
@@ -64,6 +69,7 @@ class MyLoanController extends Controller
         return match ($result) {
             'max' => back()->with('error', __('Anda sudah memiliki maksimal 3 peminjaman aktif/pending.')),
             'dup' => back()->with('error', __('Anda sudah mengajukan peminjaman buku ini.')),
+            'no_stock' => back()->with('error', __('Semua eksemplar buku ini sedang dipinjam atau belum tersedia. Silakan coba lagi nanti.')),
             default => back()->with('success', __('Pengajuan terkirim. Tunggu persetujuan petugas.')),
         };
     }

@@ -33,7 +33,8 @@ class BookController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate($this->rules(creating: true));
-        $data = Arr::except($validated, ['cover', 'file']);
+        $data = Arr::except($validated, ['cover', 'file', 'copies']);
+        $copies = (int) ($validated['copies'] ?? 1);
 
         $coverPath = $filePath = null;
 
@@ -41,13 +42,14 @@ class BookController extends Controller
             $coverPath = $request->file('cover')->store('covers', 'public');
             $filePath = $request->file('file')->store('books', 'local');
 
-            DB::transaction(function () use ($data, $request, $coverPath, $filePath) {
+            DB::transaction(function () use ($data, $request, $coverPath, $filePath, $copies) {
                 $book = Book::create($data + [
                     'cover' => $coverPath,
                     'file_path' => $filePath,
                     'file_type' => strtolower($request->file('file')->getClientOriginalExtension()),
                 ]);
-                ActivityLog::record('create_book', "Menambahkan buku: {$book->title}");
+                $book->addItems($copies);
+                ActivityLog::record('create_book', "Menambahkan buku: {$book->title} ({$copies} eksemplar)");
             });
         } catch (Throwable $e) {
             if ($coverPath) {
@@ -71,6 +73,10 @@ class BookController extends Controller
     {
         return view('admin.books.edit', [
             'book' => $book,
+            'items' => $book->items()
+                ->with(['loans' => fn ($query) => $query->where('status', 'aktif')->with('user:id,name')])
+                ->orderBy('code')
+                ->get(),
             'categories' => Category::orderBy('name')->get(),
         ]);
     }
@@ -161,7 +167,7 @@ class BookController extends Controller
 
     private function rules(bool $creating): array
     {
-        return [
+        $rules = [
             'category_id' => ['required', 'exists:categories,id'],
             'title' => ['required', 'string', 'max:255'],
             'author' => ['required', 'string', 'max:255'],
@@ -171,5 +177,11 @@ class BookController extends Controller
             'cover' => [$creating ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'file' => [$creating ? 'required' : 'nullable', 'file', 'mimes:pdf,epub', 'max:20480'],
         ];
+
+        if ($creating) {
+            $rules['copies'] = ['nullable', 'integer', 'min:1', 'max:50'];
+        }
+
+        return $rules;
     }
 }

@@ -32,6 +32,8 @@ test('book seeder creates the sample books with cover and pdf', function () {
 
     $this->assertDatabaseCount('books', collect(BookSeeder::BOOKS)->flatten(1)->count());
 
+    Book::all()->each(fn (Book $book) => expect($book->items()->count())->toBe(2));
+
     Book::all()->each(function (Book $book) {
         expect(Storage::disk('public')->exists($book->cover))->toBeTrue();
         expect(Storage::disk('local')->exists($book->file_path))->toBeTrue();
@@ -46,6 +48,7 @@ test('running the book seeder twice does not duplicate books or download covers 
     $this->seed(BookSeeder::class);
 
     $this->assertDatabaseCount('books', $total);
+    $this->assertDatabaseCount('book_items', $total * 2);
     Http::assertSentCount($total);
 });
 

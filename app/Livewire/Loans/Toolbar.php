@@ -38,14 +38,22 @@ class Toolbar extends Component
         $this->validate(['selected' => ['required', 'array', 'min:1'], 'duration' => ['in:3,7,14']]);
 
         try {
-            $count = DB::transaction(function () {
-                $loans = Loan::whereIn('id', $this->selected)->where('status', 'pending')->lockForUpdate()->get();
+            [$approved, $skipped] = DB::transaction(function () {
+                $approved = 0;
+                $skipped = 0;
+                $loans = Loan::whereIn('id', $this->selected)->where('status', 'pending')
+                    ->orderBy('id')->lockForUpdate()->get();
+
                 foreach ($loans as $loan) {
-                    $loan->approve(auth()->user(), $this->duration);
-                    ActivityLog::record('approve_loan', "Menyetujui peminjaman #{$loan->id} ({$this->duration} hari)");
+                    if ($loan->approve(auth()->user(), $this->duration)) {
+                        ActivityLog::record('approve_loan', "Menyetujui peminjaman #{$loan->id} ({$this->duration} hari, eksemplar {$loan->bookItem->code})");
+                        $approved++;
+                    } else {
+                        $skipped++;
+                    }
                 }
 
-                return $loans->count();
+                return [$approved, $skipped];
             });
         } catch (Throwable $e) {
             Log::error('loan.bulk_approve_failed', ['error' => $e->getMessage(), 'by' => auth()->id()]);
@@ -54,7 +62,12 @@ class Toolbar extends Component
             return;
         }
 
-        Log::info('loan.bulk_approved', ['count' => $count, 'by' => auth()->id()]);
+        Log::info('loan.bulk_approved', ['count' => $approved, 'skipped' => $skipped, 'by' => auth()->id()]);
+
+        if ($skipped > 0) {
+            session()->now('error', __(':count pengajuan dilewati karena tidak ada eksemplar yang bebas.', ['count' => $skipped]));
+        }
+
         $this->finish();
     }
 

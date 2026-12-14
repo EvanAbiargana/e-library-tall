@@ -1,0 +1,93 @@
+/var/www/html/app/DataTables/ActivityLogsDataTable.php:16:Method App\DataTables\ActivityLogsDataTable::dataTable() has parameter $query with generic class Illuminate\Database\Eloquent\Builder but does not specify its types: TModel
+/var/www/html/app/DataTables/ActivityLogsDataTable.php:44:Method App\DataTables\ActivityLogsDataTable::query() return type with generic class Illuminate\Database\Eloquent\Builder does not specify its types: TModel
+/var/www/html/app/DataTables/ActivityLogsDataTable.php:65:Method App\DataTables\ActivityLogsDataTable::getColumns() return type has no value type specified in iterable type array.
+/var/www/html/app/DataTables/BooksDataTable.php:16:Method App\DataTables\BooksDataTable::dataTable() has parameter $query with generic class Illuminate\Database\Eloquent\Builder but does not specify its types: TModel
+/var/www/html/app/DataTables/BooksDataTable.php:36:Method App\DataTables\BooksDataTable::query() return type with generic class Illuminate\Database\Eloquent\Builder does not specify its types: TModel
+/var/www/html/app/DataTables/BooksDataTable.php:57:Method App\DataTables\BooksDataTable::getColumns() return type has no value type specified in iterable type array.
+/var/www/html/app/DataTables/CategoriesDataTable.php:55:Method App\DataTables\CategoriesDataTable::getColumns() return type has no value type specified in iterable type array.
+/var/www/html/app/DataTables/LoanReportDataTable.php:15:Method App\DataTables\LoanReportDataTable::dataTable() has parameter $query with generic class Illuminate\Database\Eloquent\Builder but does not specify its types: TModel
+/var/www/html/app/DataTables/LoanReportDataTable.php:21:Cannot call method translatedFormat() on string.
+/var/www/html/app/DataTables/LoanReportDataTable.php:22:Cannot call method translatedFormat() on string.
+/var/www/html/app/DataTables/LoanReportDataTable.php:27:Method App\DataTables\LoanReportDataTable::query() return type with generic class Illuminate\Database\Eloquent\Builder does not specify its types: TModel
+/var/www/html/app/DataTables/LoanReportDataTable.php:52:Method App\DataTables\LoanReportDataTable::getColumns() return type has no value type specified in iterable type array.
+/var/www/html/app/DataTables/LoansDataTable.php:25:Cannot call method translatedFormat() on string.
+/var/www/html/app/DataTables/LoansDataTable.php:26:Cannot call method translatedFormat() on string.
+/var/www/html/app/DataTables/LoansDataTable.php:60:Method App\DataTables\LoansDataTable::getColumns() return type has no value type specified in iterable type array.
+/var/www/html/app/DataTables/MyLoansDataTable.php:15:Method App\DataTables\MyLoansDataTable::dataTable() has parameter $query with generic class Illuminate\Database\Eloquent\Builder but does not specify its types: TModel
+/var/www/html/app/DataTables/MyLoansDataTable.php:21:Cannot call method translatedFormat() on string.
+/var/www/html/app/DataTables/MyLoansDataTable.php:22:Cannot call method translatedFormat() on string.
+/var/www/html/app/DataTables/MyLoansDataTable.php:28:Method App\DataTables\MyLoansDataTable::query() return type with generic class Illuminate\Database\Eloquent\Builder does not specify its types: TModel
+/var/www/html/app/DataTables/MyLoansDataTable.php:50:Method App\DataTables\MyLoansDataTable::getColumns() return type has no value type specified in iterable type array.
+/var/www/html/app/DataTables/UsersDataTable.php:16:Method App\DataTables\UsersDataTable::dataTable() has parameter $query with generic class Illuminate\Database\Eloquent\Builder but does not specify its types: TModel
+/var/www/html/app/DataTables/UsersDataTable.php:24:Offset 'admin'|'petugas'|'user' on array{admin: 'red', petugas: 'blue', user: 'zinc'} on left side of ?? always exists and is not nullable.
+/var/www/html/app/DataTables/UsersDataTable.php:40:Method App\DataTables\UsersDataTable::query() return type with generic class Illuminate\Database\Eloquent\Builder does not specify its types: TModel
+/var/www/html/app/DataTables/UsersDataTable.php:59:Method App\DataTables\UsersDataTable::getColumns() return type has no value type specified in iterable type array.
+/var/www/html/app/Http/Controllers/Admin/ActivityLogController.php:11:Method App\Http\Controllers\Admin\ActivityLogController::index() has no return type specified.
+/var/www/html/app/Http/Controllers/Admin/BookController.php:19:Method App\Http\Controllers\Admin\BookController::index() has no return type specified.
+/var/www/html/app/Http/Controllers/Admin/BookController.php:26:Method App\Http\Controllers\Admin\BookController::create() has no return type specified.
+/var/www/html/app/Http/Controllers/Admin/BookController.php:33:Method App\Http\Controllers\Admin\BookController::store() has no return type specified.
+/var/www/html/app/Http/Controllers/Admin/BookController.php:70:Method App\Http\Controllers\Admin\BookController::edit() has no return type specified.
+/var/www/html/app/Http/Controllers/Admin/BookController.php:78:Method App\Http\Controllers\Admin\BookController::update() has no return type specified.
+/var/www/html/app/Http/Controllers/Admin/BookController.php:125:Method App\Http\Controllers\Admin\BookController::destroy() has no return type specified.
+/var/www/html/app/Http/Controllers/Admin/BookController.php:162:Method App\Http\Controllers\Admin\BookController::rules() return type has no value type specified in iterable type array.
+/var/www/html/app/Http/Controllers/Admin/CategoryController.php:18:Method App\Http\Controllers\Admin\CategoryController::index() has no return type specified.
+/var/www/html/app/Http/Controllers/Admin/CategoryController.php:23:Method App\Http\Controllers\Admin\CategoryController::create() has no return type specified.
+/var/www/html/app/Http/Controllers/Admin/CategoryController.php:28:Method App\Http\Controllers\Admin\CategoryController::store() has no return type specified.
+/var/www/html/app/Http/Controllers/Admin/CategoryController.php:47:Method App\Http\Controllers\Admin\CategoryController::edit() has no return type specified.
+/var/www/html/app/Http/Controllers/Admin/CategoryController.php:52:Method App\Http\Controllers\Admin\CategoryController::update() has no return type specified.
+/var/www/html/app/Http/Controllers/Admin/CategoryController.php:70:Method App\Http\Controllers\Admin\CategoryController::destroy() has no return type specified.
+/var/www/html/app/Http/Controllers/Admin/UserController.php:18:Method App\Http\Controllers\Admin\UserController::index() has no return type specified.
+/var/www/html/app/Http/Controllers/Admin/UserController.php:23:Method App\Http\Controllers\Admin\UserController::create() has no return type specified.
+/var/www/html/app/Http/Controllers/Admin/UserController.php:28:Method App\Http\Controllers\Admin\UserController::store() has no return type specified.
+/var/www/html/app/Http/Controllers/Admin/UserController.php:56:Method App\Http\Controllers\Admin\UserController::edit() has no return type specified.
+/var/www/html/app/Http/Controllers/Admin/UserController.php:61:Method App\Http\Controllers\Admin\UserController::update() has no return type specified.
+/var/www/html/app/Http/Controllers/Admin/UserController.php:99:Method App\Http\Controllers\Admin\UserController::destroy() has no return type specified.
+/var/www/html/app/Http/Controllers/Admin/UserController.php:125:Method App\Http\Controllers\Admin\UserController::toggle() has no return type specified.
+/var/www/html/app/Http/Controllers/DashboardController.php:14:Method App\Http\Controllers\DashboardController::__invoke() has no return type specified.
+/var/www/html/app/Http/Controllers/DashboardController.php:27:Method App\Http\Controllers\DashboardController::admin() has no return type specified.
+/var/www/html/app/Http/Controllers/DashboardController.php:36:Cannot call method translatedFormat() on string.
+/var/www/html/app/Http/Controllers/DashboardController.php:61:Method App\Http\Controllers\DashboardController::petugas() has no return type specified.
+/var/www/html/app/Http/Controllers/HomeController.php:12:Method App\Http\Controllers\HomeController::index() has no return type specified.
+/var/www/html/app/Http/Controllers/LocaleController.php:9:Method App\Http\Controllers\LocaleController::__invoke() has no return type specified.
+/var/www/html/app/Http/Controllers/Manage/LoanController.php:18:Method App\Http\Controllers\Manage\LoanController::index() has no return type specified.
+/var/www/html/app/Http/Controllers/Manage/LoanController.php:25:Method App\Http\Controllers\Manage\LoanController::update() has no return type specified.
+/var/www/html/app/Http/Controllers/Manage/LoanController.php:64:Method App\Http\Controllers\Manage\LoanController::overrideForm() has no return type specified.
+/var/www/html/app/Http/Controllers/Manage/LoanController.php:71:Method App\Http\Controllers\Manage\LoanController::override() has no return type specified.
+/var/www/html/app/Http/Controllers/Manage/LoanController.php:108:Cannot call method copy() on Carbon\CarbonImmutable|string.
+/var/www/html/app/Http/Controllers/Manage/LoanController.php:122:Cannot call method isPast() on string.
+/var/www/html/app/Http/Controllers/Manage/LoanController.php:141:Access to an undefined property Illuminate\Database\Eloquent\Model::$title.
+/var/www/html/app/Http/Controllers/Manage/LoanController.php:142:Access to an undefined property Illuminate\Database\Eloquent\Model::$name.
+/var/www/html/app/Http/Controllers/Manage/LoanController.php:179:Cannot call method translatedFormat() on string.
+/var/www/html/app/Http/Controllers/Manage/ReportController.php:23:Method App\Http\Controllers\Manage\ReportController::index() has no return type specified.
+/var/www/html/app/Http/Controllers/Manage/ReportController.php:30:Method App\Http\Controllers\Manage\ReportController::print() has no return type specified.
+/var/www/html/app/Http/Controllers/Manage/ReportController.php:38:Method App\Http\Controllers\Manage\ReportController::pdf() has no return type specified.
+/var/www/html/app/Http/Controllers/Manage/ReportController.php:64:Method App\Http\Controllers\Manage\ReportController::excel() has no return type specified.
+/var/www/html/app/Http/Controllers/Manage/ReportController.php:76:Method App\Http\Controllers\Manage\ReportController::filters() return type has no value type specified in iterable type array.
+/var/www/html/app/Http/Controllers/Manage/ReportController.php:87:Method App\Http\Controllers\Manage\ReportController::reportData() return type has no value type specified in iterable type array.
+/var/www/html/app/Http/Controllers/User/MyLoanController.php:17:Method App\Http\Controllers\User\MyLoanController::index() has no return type specified.
+/var/www/html/app/Http/Controllers/User/MyLoanController.php:24:Method App\Http\Controllers\User\MyLoanController::store() has no return type specified.
+/var/www/html/app/Http/Controllers/User/MyLoanController.php:50:Access to an undefined property Illuminate\Database\Eloquent\Model::$title.
+/var/www/html/app/Http/Controllers/User/MyLoanController.php:71:Method App\Http\Controllers\User\MyLoanController::destroy() has no return type specified.
+/var/www/html/app/Http/Controllers/User/MyLoanController.php:84:Access to an undefined property Illuminate\Database\Eloquent\Model::$title.
+/var/www/html/app/Http/Controllers/User/ReadController.php:13:Method App\Http\Controllers\User\ReadController::show() has no return type specified.
+/var/www/html/app/Http/Controllers/User/ReadController.php:22:Access to an undefined property Illuminate\Database\Eloquent\Model::$title.
+/var/www/html/app/Http/Controllers/User/ReadController.php:27:Method App\Http\Controllers\User\ReadController::stream() has no return type specified.
+/var/www/html/app/Http/Controllers/User/ReadController.php:38:Access to an undefined property Illuminate\Database\Eloquent\Model::$file_path.
+/var/www/html/app/Listeners/LogSuccessfulLogout.php:12:Negated boolean expression is always false.
+/var/www/html/app/Livewire/Loans/Toolbar.php:17:Property App\Livewire\Loans\Toolbar::$selected type has no value type specified in iterable type array.
+/var/www/html/app/Livewire/Loans/Toolbar.php:21:Method App\Livewire\Loans\Toolbar::setSelected() has parameter $ids with no value type specified in iterable type array.
+/var/www/html/app/Livewire/Loans/Toolbar.php:98:Method App\Livewire\Loans\Toolbar::render() has no return type specified.
+/var/www/html/app/Models/ActivityLog.php:12:Method App\Models\ActivityLog::user() return type with generic class Illuminate\Database\Eloquent\Relations\BelongsTo does not specify its types: TRelatedModel, TDeclaringModel
+/var/www/html/app/Models/Book.php:13:Method App\Models\Book::category() return type with generic class Illuminate\Database\Eloquent\Relations\BelongsTo does not specify its types: TRelatedModel, TDeclaringModel
+/var/www/html/app/Models/Book.php:18:Method App\Models\Book::loans() return type with generic class Illuminate\Database\Eloquent\Relations\HasMany does not specify its types: TRelatedModel, TDeclaringModel
+/var/www/html/app/Models/Category.php:13:Method App\Models\Category::books() return type with generic class Illuminate\Database\Eloquent\Relations\HasMany does not specify its types: TRelatedModel, TDeclaringModel
+/var/www/html/app/Models/Category.php:18:Method App\Models\Category::loans() return type with generic class Illuminate\Database\Eloquent\Relations\HasManyThrough does not specify its types: TRelatedModel, TIntermediateModel, TDeclaringModel
+/var/www/html/app/Models/Loan.php:20:Method App\Models\Loan::user() return type with generic class Illuminate\Database\Eloquent\Relations\BelongsTo does not specify its types: TRelatedModel, TDeclaringModel
+/var/www/html/app/Models/Loan.php:25:Method App\Models\Loan::book() return type with generic class Illuminate\Database\Eloquent\Relations\BelongsTo does not specify its types: TRelatedModel, TDeclaringModel
+/var/www/html/app/Models/Loan.php:30:Method App\Models\Loan::approver() return type with generic class Illuminate\Database\Eloquent\Relations\BelongsTo does not specify its types: TRelatedModel, TDeclaringModel
+/var/www/html/app/Models/Loan.php:52:Cannot call method isFuture() on string.
+/var/www/html/app/Models/Loan.php:55:Method App\Models\Loan::scopeFilterReport() has parameter $query with generic class Illuminate\Database\Eloquent\Builder but does not specify its types: TModel
+/var/www/html/app/Models/Loan.php:55:Method App\Models\Loan::scopeFilterReport() return type with generic class Illuminate\Database\Eloquent\Builder does not specify its types: TModel
+/var/www/html/app/Models/User.php:68:Method App\Models\User::loans() return type with generic class Illuminate\Database\Eloquent\Relations\HasMany does not specify its types: TRelatedModel, TDeclaringModel
+/var/www/html/app/Models/User.php:73:Method App\Models\User::activityLogs() return type with generic class Illuminate\Database\Eloquent\Relations\HasMany does not specify its types: TRelatedModel, TDeclaringModel
+/var/www/html/app/Support/DataTableLang.php:7:Method App\Support\DataTableLang::get() return type has no value type specified in iterable type array.

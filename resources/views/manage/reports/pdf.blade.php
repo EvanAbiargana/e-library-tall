@@ -66,6 +66,7 @@
                 <th style="width:24px">#</th>
                 <th>{{ __('Peminjam') }}</th>
                 <th>{{ __('Buku') }}</th>
+                <th>{{ __('Kode item') }}</th>
                 <th>{{ __('Status') }}</th>
                 <th>{{ __('Diajukan') }}</th>
                 <th>{{ __('Disetujui oleh') }}</th>
@@ -79,6 +80,7 @@
                     <td>{{ $loop->iteration }}</td>
                     <td>{{ $loan->user->name }}</td>
                     <td>{{ $loan->book->title }}</td>
+                    <td>{{ $loan->bookItem->code ?? '-' }}</td>
                     <td>{{ __(ucfirst($loan->status)) }}</td>
                     <td>{{ $loan->requested_at?->format('d/m/Y H:i') ?? '-' }}</td>
                     <td>{{ $loan->approver?->name ?? '-' }}</td>
@@ -86,7 +88,7 @@
                     <td>{{ $loan->expires_at?->format('d/m/Y H:i') ?? '-' }}</td>
                 </tr>
             @empty
-                <tr><td colspan="8" style="text-align:center">{{ __('Tidak ada data pada filter ini.') }}</td></tr>
+                <tr><td colspan="9" style="text-align:center">{{ __('Tidak ada data pada filter ini.') }}</td></tr>
             @endforelse
         </tbody>
     </table>

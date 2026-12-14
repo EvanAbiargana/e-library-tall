@@ -1,20 +1,55 @@
 <?php
 
+use App\Models\Book;
+use App\Models\BookItem;
 use App\Models\Loan;
 use App\Models\User;
 
-test('approve() activates the loan and sets approver and expiry', function () {
+test('approve() activates the loan, takes a free item and sets approver and expiry', function () {
     $this->freezeSecond();
     $petugas = User::factory()->petugas()->create();
     $loan = Loan::factory()->create();
+    $item = BookItem::factory()->for($loan->book)->create();
 
-    $loan->approve($petugas, 7);
+    expect($loan->approve($petugas, 7))->toBeTrue();
     $loan->refresh();
 
     expect($loan->status)->toBe('aktif')
+        ->and($loan->book_item_id)->toBe($item->id)
         ->and($loan->duration_days)->toBe(7)
         ->and($loan->approved_by)->toBe($petugas->id)
         ->and($loan->expires_at->equalTo(now()->addDays(7)))->toBeTrue();
+});
+
+test('approve() returns false and changes nothing when no copy is free', function () {
+    $loan = Loan::factory()->create();
+
+    expect($loan->approve(User::factory()->petugas()->create(), 7))->toBeFalse();
+    expect($loan->refresh()->status)->toBe('pending')
+        ->and($loan->book_item_id)->toBeNull();
+});
+
+test('approve() skips copies that are on loan or damaged', function () {
+    $book = Book::factory()->create();
+    $held = BookItem::factory()->for($book)->create();
+    BookItem::factory()->for($book)->damaged()->create();
+    $free = BookItem::factory()->for($book)->create();
+    Loan::factory()->active()->forItem($held)->create();
+    $loan = Loan::factory()->create(['book_id' => $book->id]);
+
+    $loan->approve(User::factory()->petugas()->create(), 7);
+
+    expect($loan->refresh()->book_item_id)->toBe($free->id);
+});
+
+test('a copy can be taken again after its loan expired', function () {
+    $book = Book::factory()->create();
+    $item = BookItem::factory()->for($book)->create();
+    Loan::factory()->expired()->forItem($item)->create();
+    $loan = Loan::factory()->create(['book_id' => $book->id]);
+
+    expect($loan->approve(User::factory()->petugas()->create(), 7))->toBeTrue()
+        ->and($loan->refresh()->book_item_id)->toBe($item->id);
 });
 
 test('expireOverdue() only expires active loans past their deadline', function () {

@@ -1,7 +1,24 @@
 <?php
 
 use App\Models\Book;
+use App\Models\BookItem;
 use App\Models\Category;
+use App\Models\Loan;
+use App\Models\User;
+
+test('home page shows how many copies are available', function () {
+    $book = Book::factory()->create();
+    $items = BookItem::factory()->count(3)->for($book)->create();
+    Loan::factory()->active()->forItem($items->first())->create();
+
+    $this->get(route('home'))->assertSee('2 of 3 available');
+});
+
+test('home page says when a book has no copies yet', function () {
+    Book::factory()->create();
+
+    $this->get(route('home'))->assertSee('No copies yet');
+});
 
 test('home page lists books for guests', function () {
     Book::factory()->create(['title' => 'Belajar Laravel']);
@@ -56,4 +73,24 @@ test('locale cookie changes the application language', function () {
     $this->withCookie('locale', 'id')
         ->get(route('login'))
         ->assertSee('lang="id"', false);
+});
+
+test('borrow button is shown to a member when a copy is free', function () {
+    $book = Book::factory()->create();
+    BookItem::factory()->for($book)->create();
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('home'))
+        ->assertSee('name="book_id"', false);
+});
+
+test('borrow button is hidden when a book has no free copy', function () {
+    $book = Book::factory()->create();
+    $item = BookItem::factory()->for($book)->create();
+    Loan::factory()->active()->forItem($item)->create();
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('home'))
+        ->assertSee('0 of 1 available')
+        ->assertDontSee('name="book_id"', false);
 });

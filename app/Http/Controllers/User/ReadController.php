@@ -19,7 +19,7 @@ class ReadController extends Controller
         }
 
         $loan->load('book');
-        ActivityLog::record('read_book', "Membaca buku: {$loan->book->title}");
+        ActivityLog::record('read_book', "Membaca buku: {$loan->book->title}", $loan->book_id);
 
         return view('user.read', compact('loan'));
     }

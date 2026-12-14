@@ -1,6 +1,8 @@
 <?php
 
+use App\Exports\LoansExport;
 use App\Models\Book;
+use App\Models\BookItem;
 use App\Models\Loan;
 use App\Models\User;
 
@@ -74,3 +76,58 @@ test('regular members cannot open reports', function (string $route) {
         ->get(route($route))
         ->assertForbidden();
 })->with(['manage.reports.index', 'manage.reports.print', 'manage.reports.excel', 'manage.reports.pdf']);
+
+test('print view shows the item code of a loan', function () {
+    $item = BookItem::factory()->create(['code' => 'BK-00007-02']);
+    Loan::factory()->active()->forItem($item)->create();
+
+    $this->get(route('manage.reports.print'))->assertSee('BK-00007-02');
+});
+
+test('print view keeps the item code of an expired loan', function () {
+    $item = BookItem::factory()->create(['code' => 'BK-00009-01']);
+    Loan::factory()->expired()->forItem($item)->create();
+
+    $this->get(route('manage.reports.print'))->assertSee('BK-00009-01');
+});
+
+test('print view still works for loans that have no item yet', function () {
+    Loan::factory()->create();
+
+    $this->get(route('manage.reports.print'))->assertOk();
+});
+
+test('pdf report can be built with item codes', function () {
+    $item = BookItem::factory()->create();
+    Loan::factory()->active()->forItem($item)->create();
+
+    $this->get(route('manage.reports.pdf'))->assertOk();
+});
+
+test('excel export has the item code in the right column', function () {
+    $item = BookItem::factory()->create(['code' => 'BK-00001-01']);
+    Loan::factory()->active()->forItem($item)->create();
+
+    $export = new LoansExport;
+    $row = $export->map($export->query()->first());
+
+    expect($row[4])->toBe('BK-00001-01')
+        ->and(count($export->headings()))->toBe(count($row));
+});
+
+test('pdf view has the item code column', function () {
+    $item = BookItem::factory()->create(['code' => 'BK-00003-01']);
+    Loan::factory()->active()->forItem($item)->create();
+    $loans = Loan::with(['user', 'book', 'bookItem', 'approver'])->get();
+
+    $html = view('manage.reports.pdf', [
+        'loans' => $loans,
+        'periode' => 'x',
+        'statusLabel' => 'x',
+        'summary' => $loans->countBy('status'),
+        'printedBy' => 'Petugas',
+        'printedAt' => now(),
+    ])->render();
+
+    expect($html)->toContain('BK-00003-01');
+});

@@ -20,7 +20,11 @@ test('member can open the reader for an active loan', function () {
         ->assertOk()
         ->assertSee('Buku Yang Dibaca');
 
-    $this->assertDatabaseHas('activity_logs', ['user_id' => $this->member->id, 'activity' => 'read_book']);
+    $this->assertDatabaseHas('activity_logs', [
+        'user_id' => $this->member->id,
+        'activity' => 'read_book',
+        'book_id' => $book->id,
+    ]);
 });
 
 test('reader redirects when the loan has expired', function () {

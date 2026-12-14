@@ -3,11 +3,17 @@
 namespace App\Models;
 
 use Database\Factories\BookFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
+/**
+ * @property-read int|null $usable_items_count  diisi oleh scope withStock()
+ * @property-read int|null $free_items_count    diisi oleh scope withStock()
+ */
 class Book extends Model
 {
     /** @use HasFactory<BookFactory> */
@@ -23,5 +29,65 @@ class Book extends Model
     public function loans(): HasMany
     {
         return $this->hasMany(Loan::class);
+    }
+
+    /**
+     * @return HasMany<BookItem, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(BookItem::class);
+    }
+
+    /**
+     * Tambah eksemplar baru dengan kode BK-<id buku>-<nomor urut>. Nomor urut
+     * melanjutkan nomor tertinggi yang sudah ada, jadi kode tidak pernah dipakai ulang.
+     *
+     * @return Collection<int, BookItem>
+     */
+    public function addItems(int $count): Collection
+    {
+        $number = (int) $this->items()->pluck('code')
+            ->map(fn (string $code) => (int) substr($code, (int) strrpos($code, '-') + 1))
+            ->max();
+
+        $created = new Collection;
+
+        for ($i = 0; $i < $count; $i++) {
+            do {
+                $number++;
+                $code = sprintf('BK-%05d-%02d', $this->id, $number);
+            } while (BookItem::where('code', $code)->exists());
+
+            $created->push($this->items()->create(['code' => $code]));
+        }
+
+        return $created;
+    }
+
+    /**
+     * Hitung stok per buku: eksemplar layak pinjam dan peminjaman yang sedang berjalan.
+     *
+     * @param  Builder<Book>  $query
+     * @return Builder<Book>
+     */
+    public function scopeWithStock(Builder $query): Builder
+    {
+        return $query->withCount([
+            'items as usable_items_count' => fn ($q) => $q->usable(),
+            'items as free_items_count' => fn ($q) => $q->free(),
+        ]);
+    }
+
+    public function availableCount(): int
+    {
+        return (int) $this->free_items_count;
+    }
+
+    public function claimFreeItem(): ?BookItem
+    {
+        static::whereKey($this->id)->lockForUpdate()->first();
+
+        return $this->items()->free()->orderBy('id')->lockForUpdate()->first();
     }
 }

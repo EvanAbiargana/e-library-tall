@@ -24,7 +24,7 @@ class LoansExport extends DefaultValueBinder implements FromQuery, WithColumnWid
 {
     private const HEADER_ROW = 5;      // baris judul kolom (baris 1-3 banner, baris 4 kosong)
 
-    private const LAST_COLUMN = 'I';   // kolom terakhir tabel
+    private const LAST_COLUMN = 'J';   // kolom terakhir tabel
 
     // Warna (kode hex tanpa #). Ubah di sini kalau ingin warna lain.
     private const COLOR_BANNER = 'E46C27';  // oranye
@@ -46,7 +46,7 @@ class LoansExport extends DefaultValueBinder implements FromQuery, WithColumnWid
     public function query(): Builder
     {
         return Loan::query()
-            ->with(['user:id,name,email', 'book:id,title', 'approver:id,name'])
+            ->with(['user:id,name,email', 'book:id,title', 'bookItem:id,code', 'approver:id,name'])
             ->filterReport($this->status, $this->from, $this->to)
             ->orderBy('loans.requested_at')
             ->orderBy('loans.id');
@@ -64,6 +64,7 @@ class LoansExport extends DefaultValueBinder implements FromQuery, WithColumnWid
             __('Peminjam'),
             'Email',
             __('Buku'),
+            __('Kode item'),
             __('Status'),
             __('Diajukan'),
             __('Disetujui oleh'),
@@ -79,6 +80,7 @@ class LoansExport extends DefaultValueBinder implements FromQuery, WithColumnWid
             $loan->user->name,
             $loan->user->email,
             $loan->book->title,
+            $loan->bookItem?->code,
             __(ucfirst($loan->status)),
             $loan->requested_at?->format('d/m/Y H:i'),
             $loan->approver?->name,
@@ -94,11 +96,12 @@ class LoansExport extends DefaultValueBinder implements FromQuery, WithColumnWid
             'B' => 24,
             'C' => 30,
             'D' => 38,
-            'E' => 14,
-            'F' => 18,
-            'G' => 22,
-            'H' => 14,
-            'I' => 18,
+            'E' => 16,
+            'F' => 14,
+            'G' => 18,
+            'H' => 22,
+            'I' => 14,
+            'J' => 18,
         ];
     }
 
@@ -168,7 +171,7 @@ class LoansExport extends DefaultValueBinder implements FromQuery, WithColumnWid
                     ]);
 
                     // Kolom No, Status, Durasi rata tengah
-                    foreach (['A', 'E', 'H'] as $column) {
+                    foreach (['A', 'E', 'F', 'I'] as $column) {
                         $sheet->getStyle("{$column}{$first}:{$column}{$lastRow}")
                             ->getAlignment()
                             ->setHorizontal(Alignment::HORIZONTAL_CENTER);

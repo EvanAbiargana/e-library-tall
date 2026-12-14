@@ -82,8 +82,9 @@ class LoanSeeder extends Seeder
                 ->state(['requested_at' => $requestedAt]);
 
             $factory = match ($status) {
-                'aktif' => $factory->approved($approvedAt, $duration, $petugas),
-                'kadaluarsa' => $factory->approved($approvedAt, $duration, $petugas, 'kadaluarsa'),
+                'aktif' => $factory->approved($approvedAt, $duration, $petugas)->forItem($book->claimFreeItem()),
+                'kadaluarsa' => $factory->approved($approvedAt, $duration, $petugas, 'kadaluarsa')
+                    ->forItem($book->items()->orderBy('id')->first()),
                 'ditolak' => $factory->rejected(),
                 'dibatalkan' => $factory->cancelled(),
                 default => $factory,
