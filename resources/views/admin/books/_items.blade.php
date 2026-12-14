@@ -2,9 +2,9 @@
     <flux:heading>{{ __('Eksemplar') }}</flux:heading>
     <flux:text>{{ __('Setiap eksemplar punya kode sendiri. Eksemplar yang rusak atau hilang tidak dihitung tersedia.') }}</flux:text>
 
-    @if ($errors->has('count') || $errors->has('status') || $errors->has('notes'))
+    @if ($errors->hasAny(['count', 'batch_id', 'status', 'condition', 'notes']))
         <flux:callout variant="danger" icon="exclamation-triangle" class="mt-3">
-            <flux:callout.text>{{ $errors->first('count') ?: ($errors->first('status') ?: $errors->first('notes')) }}</flux:callout.text>
+            <flux:callout.text>{{ $errors->first() }}</flux:callout.text>
         </flux:callout>
     @endif
 
@@ -14,7 +14,7 @@
                 <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                     <th class="py-2 pr-3 font-medium">{{ __('Kode') }}</th>
                     <th class="py-2 pr-3 font-medium">{{ __('Sedang dipinjam oleh') }}</th>
-                    <th class="py-2 pr-3 font-medium">{{ __('Status dan catatan') }}</th>
+                    <th class="py-2 pr-3 font-medium">{{ __('Status, kondisi, batch, dan catatan') }}</th>
                     <th class="py-2"></th>
                 </tr>
             </thead>
@@ -32,6 +32,21 @@
                                     @foreach (\App\Models\BookItem::STATUSES as $status)
                                         <flux:select.option value="{{ $status }}" :selected="$item->status === $status">
                                             {{ ucfirst($status) }}
+                                        </flux:select.option>
+                                    @endforeach
+                                </flux:select>
+                                <flux:select name="condition" size="sm" class="w-40">
+                                    @foreach (\App\Models\BookItem::CONDITIONS as $condition)
+                                        <flux:select.option value="{{ $condition }}" :selected="$item->condition === $condition">
+                                            {{ \App\Models\BookItem::conditionLabel($condition) }}
+                                        </flux:select.option>
+                                    @endforeach
+                                </flux:select>
+                                <flux:select name="batch_id" size="sm" class="w-40">
+                                    <flux:select.option value="">{{ __('Tanpa batch') }}</flux:select.option>
+                                    @foreach ($batches as $batch)
+                                        <flux:select.option value="{{ $batch->id }}" :selected="(int) $item->batch_id === $batch->id">
+                                            {{ $batch->code }}
                                         </flux:select.option>
                                     @endforeach
                                 </flux:select>
@@ -61,6 +76,7 @@
         @csrf
         <flux:input name="count" type="number" min="1" max="50" :value="old('count', 1)"
                     label="{{ __('Tambah eksemplar') }}" class="w-40" />
+        <div class="w-64">@include('admin.books._batch-select')</div>
         <flux:button type="submit">{{ __('Tambah') }}</flux:button>
     </form>
 </flux:card>

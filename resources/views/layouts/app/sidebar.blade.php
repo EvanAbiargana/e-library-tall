@@ -34,6 +34,9 @@
                         <flux:sidebar.item icon="book-open" :href="route('admin.books.index')" :current="request()->routeIs('admin.books.*')">
                             {{ __('Buku') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="archive-box" :href="route('admin.batches.index')" :current="request()->routeIs('admin.batches.*')">
+                            {{ __('Batch Pembelian') }}
+                        </flux:sidebar.item>
                         <flux:sidebar.item icon="clipboard-document-list" :href="route('admin.activity-logs.index')" :current="request()->routeIs('admin.activity-logs.*')">
                             {{ __('Log Aktivitas') }}
                         </flux:sidebar.item>

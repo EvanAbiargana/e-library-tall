@@ -100,23 +100,42 @@ test('the number of items to add is validated', function (mixed $count) {
     expect($book->items()->count())->toBe(0);
 })->with([0, 51, 'x', null]);
 
-test('admin can change the status and notes of an item', function () {
+test('admin can change the status, condition and notes of an item', function () {
     $item = BookItem::factory()->create();
 
-    $this->patch(route('admin.items.update', $item), ['status' => 'rusak', 'notes' => 'Halaman 10 hilang'])
+    $this->patch(route('admin.items.update', $item), ['status' => 'rusak', 'condition' => 'rusak_berat', 'notes' => 'Halaman 10 hilang'])
         ->assertSessionHas('success');
 
-    $this->assertDatabaseHas('book_items', ['id' => $item->id, 'status' => 'rusak', 'notes' => 'Halaman 10 hilang']);
+    $this->assertDatabaseHas('book_items', ['id' => $item->id, 'status' => 'rusak', 'condition' => 'rusak_berat', 'notes' => 'Halaman 10 hilang']);
     $this->assertDatabaseHas('activity_logs', ['activity' => 'update_item']);
 });
 
 test('item status must be a known value', function () {
     $item = BookItem::factory()->create();
 
-    $this->patch(route('admin.items.update', $item), ['status' => 'dipinjam'])
+    $this->patch(route('admin.items.update', $item), ['status' => 'dipinjam', 'condition' => 'baik'])
         ->assertSessionHasErrors('status');
 
     expect($item->refresh()->status)->toBe('tersedia');
+});
+
+test('item condition must be a known value', function (mixed $condition) {
+    $item = BookItem::factory()->create();
+
+    $this->patch(route('admin.items.update', $item), ['status' => 'tersedia', 'condition' => $condition])
+        ->assertSessionHasErrors('condition');
+
+    expect($item->refresh()->condition)->toBe('baru');
+})->with(['bagus', '', null]);
+
+test('the edit page shows the condition of each item', function () {
+    $book = Book::factory()->create();
+    BookItem::factory()->for($book)->create(['condition' => 'rusak_ringan']);
+
+    $this->get(route('admin.books.edit', $book))
+        ->assertOk()
+        ->assertSee('name="condition"', false)
+        ->assertSee(BookItem::conditionLabel('rusak_ringan'));
 });
 
 test('admin can delete an item that is not borrowed', function () {
@@ -143,7 +162,7 @@ test('only admin can manage items', function (string $role) {
     $item = BookItem::factory()->create();
 
     $this->post(route('admin.books.items.store', $book), ['count' => 1])->assertForbidden();
-    $this->patch(route('admin.items.update', $item), ['status' => 'rusak'])->assertForbidden();
+    $this->patch(route('admin.items.update', $item), ['status' => 'rusak', 'condition' => 'baik'])->assertForbidden();
     $this->delete(route('admin.items.destroy', $item))->assertForbidden();
 
     $this->assertDatabaseHas('book_items', ['id' => $item->id, 'status' => 'tersedia']);

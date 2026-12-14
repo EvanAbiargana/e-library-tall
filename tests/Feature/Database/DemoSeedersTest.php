@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Book;
+use App\Models\BookItem;
 use App\Models\Loan;
 use Database\Seeders\BookSeeder;
 use Database\Seeders\DatabaseSeeder;
@@ -49,7 +50,18 @@ test('running the book seeder twice does not duplicate books or download covers 
 
     $this->assertDatabaseCount('books', $total);
     $this->assertDatabaseCount('book_items', $total * 2);
+    $this->assertDatabaseCount('book_batches', 2);
     Http::assertSentCount($total);
+});
+
+test('book seeder puts every sample copy in a purchase batch', function () {
+    fakePicsum();
+    $this->seed(BookSeeder::class);
+
+    $this->assertDatabaseCount('book_batches', 2);
+    expect(BookItem::whereNull('batch_id')->count())->toBe(0)
+        ->and(BookItem::where('condition', 'baik')->count())->toBe(Book::count())
+        ->and(BookItem::where('condition', 'baru')->count())->toBe(Book::count());
 });
 
 test('a failed cover download leaves the cover empty instead of crashing', function () {

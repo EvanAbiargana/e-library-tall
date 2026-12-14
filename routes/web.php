@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\ActivityLogController;
+use App\Http\Controllers\Admin\BookBatchController;
 use App\Http\Controllers\Admin\BookController;
 use App\Http\Controllers\Admin\BookItemController;
 use App\Http\Controllers\Admin\CategoryController;
@@ -52,6 +53,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::resource('users', UserController::class)->except('show');
         Route::patch('users/{user}/toggle', [UserController::class, 'toggle'])->name('users.toggle');
         Route::resource('books', BookController::class)->except('show');
+        Route::resource('batches', BookBatchController::class)->only(['index', 'store', 'destroy']);
         Route::post('books/{book}/items', [BookItemController::class, 'store'])->name('books.items.store');
         Route::patch('items/{item}', [BookItemController::class, 'update'])->name('items.update');
         Route::delete('items/{item}', [BookItemController::class, 'destroy'])->name('items.destroy');

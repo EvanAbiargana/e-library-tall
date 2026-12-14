@@ -16,7 +16,20 @@ class BookItem extends Model
 
     public const STATUSES = ['tersedia', 'rusak', 'hilang'];
 
-    protected $fillable = ['book_id', 'code', 'status', 'notes'];
+    public const CONDITIONS = ['baru', 'baik', 'rusak_ringan', 'rusak_berat'];
+
+    protected $fillable = ['book_id', 'batch_id', 'code', 'status', 'condition', 'notes'];
+
+    public static function conditionLabel(string $condition): string
+    {
+        return __(match ($condition) {
+            'baru' => 'Baru',
+            'baik' => 'Baik',
+            'rusak_ringan' => 'Rusak ringan',
+            'rusak_berat' => 'Rusak berat',
+            default => $condition,
+        });
+    }
 
     /**
      * @return BelongsTo<Book, $this>
@@ -24,6 +37,14 @@ class BookItem extends Model
     public function book(): BelongsTo
     {
         return $this->belongsTo(Book::class);
+    }
+
+    /**
+     * @return BelongsTo<BookBatch, $this>
+     */
+    public function batch(): BelongsTo
+    {
+        return $this->belongsTo(BookBatch::class, 'batch_id');
     }
 
     /**
