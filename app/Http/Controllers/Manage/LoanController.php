@@ -46,7 +46,7 @@ class LoanController extends Controller
                 if (! $loan->approve(auth()->user(), (int) $data['duration_days'])) {
                     return 'no_stock';
                 }
-                ActivityLog::record('approve_loan', "Menyetujui peminjaman #{$loan->id} ({$data['duration_days']} hari, eksemplar {$loan->bookItem->code})");
+                ActivityLog::record('approve_loan', "Menyetujui peminjaman #{$loan->id} ({$data['duration_days']} hari, ".($loan->bookItem ? "eksemplar {$loan->bookItem->code}" : 'buku digital').')');
 
                 return 'ok';
             });
@@ -86,7 +86,7 @@ class LoanController extends Controller
         ]);
 
         $result = DB::transaction(function () use ($loan, $data) {
-            $loan = Loan::with(['user:id,name', 'book:id,title'])
+            $loan = Loan::with(['user:id,name', 'book:id,title,type'])
                 ->whereKey($loan->id)
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -119,8 +119,13 @@ class LoanController extends Controller
                     return 'past';
                 }
 
-                // Dari status lain menjadi aktif: ambil satu eksemplar bebas
+                // Dari status lain menjadi aktif: serah terima dan pengembalian dimulai dari awal
                 if ($loan->status !== 'aktif') {
+                    $changes += ['handed_over_at' => null, 'handed_over_by' => null, 'returned_at' => null, 'returned_by' => null];
+                }
+
+                // Dari status lain menjadi aktif: ambil satu eksemplar bebas
+                if ($loan->status !== 'aktif' && $loan->book->hasPhysical()) {
                     $item = $loan->book->claimFreeItem();
 
                     if (! $item) {
@@ -143,7 +148,10 @@ class LoanController extends Controller
                     : now();
             } else {
                 // pending, ditolak, dibatalkan: data persetujuan dikosongkan
-                $changes += ['book_item_id' => null, 'duration_days' => null, 'approved_by' => null, 'approved_at' => null, 'expires_at' => null];
+                $changes += [
+                    'book_item_id' => null, 'duration_days' => null, 'approved_by' => null, 'approved_at' => null, 'expires_at' => null,
+                    'handed_over_at' => null, 'handed_over_by' => null, 'returned_at' => null, 'returned_by' => null,
+                ];
             }
 
             $loan->fill($changes);

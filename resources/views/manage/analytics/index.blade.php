@@ -303,6 +303,7 @@
         <div>
             <flux:heading size="lg" level="2">{{ __('Aktivitas anggota') }}</flux:heading>
             <flux:text>{{ __('Anggota aktif dengan peran anggota. Pengajuan dihitung pada periode yang dipilih.') }}</flux:text>
+            <flux:text>{{ __('Anggota aktif = akun yang belum dinonaktifkan. Aktif pada periode = mengajukan pinjaman atau login pada periode yang dipilih.') }}</flux:text>
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
@@ -320,6 +321,27 @@
             </x-stat-card>
             <x-stat-card label="{{ __('Belum pernah meminjam') }}" :value="$membership['never_borrowed']">
                 <flux:icon.user class="size-6" />
+            </x-stat-card>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-3 xl:grid-cols-6">
+            <x-stat-card label="{{ __('Total pengguna') }}" :value="$membership['all_users']">
+                <flux:icon.users class="size-6" />
+            </x-stat-card>
+            <x-stat-card label="{{ __('Aktif pada periode') }}" :value="$membership['engaged']">
+                <flux:icon.bolt class="size-6" />
+            </x-stat-card>
+            <x-stat-card label="{{ __('Akun dinonaktifkan') }}" :value="$membership['deactivated']">
+                <flux:icon.no-symbol class="size-6" />
+            </x-stat-card>
+            <x-stat-card label="{{ __('Rutin meminjam') }}" :value="$frequency['regular']">
+                <flux:icon.arrow-path class="size-6" />
+            </x-stat-card>
+            <x-stat-card label="{{ __('Jarang meminjam') }}" :value="$frequency['occasional']">
+                <flux:icon.clock class="size-6" />
+            </x-stat-card>
+            <x-stat-card label="{{ __('Tidak aktif pada periode') }}" :value="$frequency['idle']">
+                <flux:icon.user-minus class="size-6" />
             </x-stat-card>
         </div>
 
@@ -375,6 +397,60 @@
                 </ul>
             </flux:card>
         </div>
+
+        @php($frequencyColors = ['regular' => 'green', 'occasional' => 'blue', 'idle' => 'amber', 'never' => 'zinc'])
+
+        <flux:card>
+            <flux:heading>{{ __('Riwayat peminjaman anggota') }}</flux:heading>
+            <flux:text>{{ __('Yang paling lama tidak meminjam tampil lebih dulu. Rutin = minimal :n pengajuan pada periode.', ['n' => \App\Support\MemberActivity::REGULAR_MIN_REQUESTS]) }}</flux:text>
+            <div class="mt-4 overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead>
+                        <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
+                            <th class="py-2 pr-3 font-medium">{{ __('Anggota') }}</th>
+                            <th class="py-2 pr-3 font-medium">{{ __('Terakhir meminjam') }}</th>
+                            <th class="py-2 pr-3 text-right font-medium">{{ __('Pada periode') }}</th>
+                            <th class="py-2 pr-3 text-right font-medium">{{ __('Total') }}</th>
+                            <th class="py-2 font-medium">{{ __('Frekuensi') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($memberHistory->take(20) as $row)
+                            <tr class="border-b border-zinc-200 dark:border-zinc-700">
+                                <td class="py-2 pr-3">
+                                    <div class="font-medium">{{ $row['user']->name }}</div>
+                                    <flux:text size="sm">{{ $row['user']->email }}</flux:text>
+                                </td>
+                                <td class="py-2 pr-3">
+                                    @if ($row['last_request_at'])
+                                        <div>{{ $row['last_request_at']->translatedFormat('d M Y') }}</div>
+                                        <flux:text size="sm">{{ $row['last_request_at']->diffForHumans() }}</flux:text>
+                                    @else
+                                        —
+                                    @endif
+                                </td>
+                                <td class="py-2 pr-3 text-right">{{ $row['requests'] }}</td>
+                                <td class="py-2 pr-3 text-right">{{ $row['total'] }}</td>
+                                <td class="py-2">
+                                    <flux:badge :color="$frequencyColors[$row['frequency']]">
+                                        {{ \App\Support\MemberActivity::frequencyLabel($row['frequency']) }}
+                                    </flux:badge>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="py-4 text-zinc-500">{{ __('Belum ada anggota aktif.') }}</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            @if ($memberHistory->count() > 20)
+                <flux:text size="sm" class="mt-3">
+                    {{ __('Menampilkan 20 dari :total anggota. Daftar lengkap ada di file Excel dan PDF.', ['total' => $memberHistory->count()]) }}
+                </flux:text>
+            @endif
+        </flux:card>
 
         @if ($isAdmin)
             <div>

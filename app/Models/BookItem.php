@@ -18,7 +18,7 @@ class BookItem extends Model
 
     public const CONDITIONS = ['baru', 'baik', 'rusak_ringan', 'rusak_berat'];
 
-    protected $fillable = ['book_id', 'batch_id', 'code', 'status', 'condition', 'notes'];
+    protected $fillable = ['book_id', 'batch_id', 'code', 'status', 'condition', 'location', 'notes'];
 
     public static function conditionLabel(string $condition): string
     {
@@ -29,6 +29,62 @@ class BookItem extends Model
             'rusak_berat' => 'Rusak berat',
             default => $condition,
         });
+    }
+
+    protected static function booted(): void
+    {
+        // Setiap eksemplar baru langsung punya catatan pertama di riwayatnya
+        static::created(function (BookItem $item) {
+            $fresh = $item->fresh();
+
+            $item->logs()->create([
+                'user_id' => auth()->id(),
+                'event' => 'created',
+                'to_condition' => $fresh?->condition,
+                'to_status' => $fresh?->status,
+                'to_location' => $fresh?->location,
+            ]);
+        });
+    }
+
+    /**
+     * @return HasMany<BookItemLog, $this>
+     */
+    public function logs(): HasMany
+    {
+        return $this->hasMany(BookItemLog::class);
+    }
+
+    /**
+     * Simpan perubahan, lalu catat di riwayat kalau status, kondisi, atau lokasi berubah.
+     * Pengembalian selalu dicatat, supaya terlihat siapa yang menerima dan kondisinya.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public function applyChanges(array $attributes, string $event = 'updated', ?Loan $loan = null): void
+    {
+        $tracked = ['status', 'condition', 'location'];
+        $before = $this->only($tracked);
+
+        $this->update($attributes);
+
+        $after = $this->only($tracked);
+
+        if ($event !== 'returned' && $before === $after) {
+            return;
+        }
+
+        $this->logs()->create([
+            'user_id' => auth()->id(),
+            'loan_id' => $loan?->id,
+            'event' => $event,
+            'from_condition' => $before['condition'],
+            'to_condition' => $after['condition'],
+            'from_status' => $before['status'],
+            'to_status' => $after['status'],
+            'from_location' => $before['location'],
+            'to_location' => $after['location'],
+        ]);
     }
 
     /**

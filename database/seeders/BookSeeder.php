@@ -17,8 +17,9 @@ use Illuminate\Support\Str;
  * Buku contoh yang dibuat lewat factory. Cover diunduh sekali dari picsum.photos
  * dan PDF dibuat dengan dompdf, jadi tombol "Baca" langsung berfungsi.
  *
- * Setiap buku punya 2 eksemplar dari 2 batch pembelian: eksemplar pertama dari pembelian
+ * Setiap buku fisik punya 2 eksemplar dari 2 batch pembelian: eksemplar pertama dari pembelian
  * awal (kondisi baik), eksemplar kedua dari pembelian tambahan (kondisi baru).
+ * Jenis buku diatur di TYPES; judul yang tidak ada di sana berjenis "keduanya" (fisik dan digital).
  */
 class BookSeeder extends Seeder
 {
@@ -39,6 +40,16 @@ class BookSeeder extends Seeder
             ['Kumpulan Cerpen Senja', 'Maya Anggraini'],
             ['Antologi Puisi Hujan', 'Fajar Nugroho'],
         ],
+    ];
+
+    /**
+     * Contoh buku digital murni (tanpa eksemplar) dan buku fisik murni (tanpa file).
+     *
+     * @var array<string, string>
+     */
+    public const TYPES = [
+        'Kumpulan Cerpen Senja' => 'digital',
+        'Antologi Puisi Hujan' => 'fisik',
     ];
 
     public function run(): void
@@ -68,13 +79,17 @@ class BookSeeder extends Seeder
                     continue;
                 }
 
+                $type = self::TYPES[$title] ?? 'keduanya';
+
                 $book = Book::factory()->for($category)->create([
+                    'type' => $type,
                     'title' => $title,
                     'author' => $author,
                     'publisher' => 'Penerbit Contoh',
                     'description' => "Buku contoh: {$title}.",
                     'cover' => $this->downloadCover(Str::slug($title)),
-                    'file_path' => $this->generatePdf($title, $author),
+                    'file_path' => $type === 'fisik' ? null : $this->generatePdf($title, $author),
+                    'file_type' => $type === 'fisik' ? null : 'pdf',
                 ]);
 
                 $this->addCopies($book, $older, $newer);
@@ -96,6 +111,10 @@ class BookSeeder extends Seeder
 
     private function addCopies(Book $book, BookBatch $older, BookBatch $newer): void
     {
+        if (! $book->hasPhysical()) {
+            return;
+        }
+
         $book->addItems(1, $older)->each(fn (BookItem $item) => $item->update(['condition' => 'baik']));
         $book->addItems(1, $newer);
     }

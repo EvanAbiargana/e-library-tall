@@ -20,6 +20,7 @@
         "livewire/flux": "^2.13.1",
         "livewire/livewire": "^4.1",
         "maatwebsite/excel": "^4.0",
+        "picqer/php-barcode-generator": "^3.4",
         "yajra/laravel-datatables": "^13.0"
     },
     "require-dev": {

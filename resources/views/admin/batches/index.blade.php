@@ -45,6 +45,9 @@
                                     <td class="py-2 pr-3 text-right">{{ $batch->getAttribute($condition.'_count') }}</td>
                                 @endforeach
                                 <td class="py-2 text-right">
+                                    @if ($batch->items_count > 0)
+                                        <flux:button size="sm" href="{{ route('admin.batches.labels', $batch) }}" target="_blank">{{ __('Cetak label') }}</flux:button>
+                                    @endif
                                     <form method="POST" action="{{ route('admin.batches.destroy', $batch) }}"
                                           onsubmit="return confirm(@js(__('Hapus batch ini?')))">
                                         @csrf

@@ -15,6 +15,8 @@ use Illuminate\Support\Collection;
  */
 class MemberActivity
 {
+    public const REGULAR_MIN_REQUESTS = 3;
+
     public function __construct(
         public readonly CarbonImmutable $from,
         public readonly CarbonImmutable $to,
@@ -26,9 +28,9 @@ class MemberActivity
     }
 
     /**
-     * Gambaran anggota aktif. "never_borrowed" tidak terikat rentang tanggal.
+     * Gambaran anggota. "never_borrowed" tidak terikat rentang tanggal.
      *
-     * @return array{total: int, new: int, borrowers: int, not_borrowing: int, never_borrowed: int}
+     * @return array{total: int, new: int, borrowers: int, not_borrowing: int, never_borrowed: int, all_users: int, deactivated: int, engaged: int}
      */
     public function membership(): array
     {
@@ -43,6 +45,16 @@ class MemberActivity
             'borrowers' => $borrowers,
             'not_borrowing' => $total - $borrowers,
             'never_borrowed' => $this->activeMembers()->whereDoesntHave('loans')->count(),
+            // Semua akun, apa pun perannya
+            'all_users' => User::query()->count(),
+            'deactivated' => User::query()->where('role', 'user')->where('is_active', false)->count(),
+            // Anggota aktif yang mengajukan pinjaman ATAU login pada rentang ini
+            'engaged' => $this->activeMembers()
+                ->where(fn (Builder $member) => $member
+                    ->whereHas('loans', fn (Builder $loans) => $this->between($loans, 'requested_at'))
+                    ->orWhereHas('activityLogs', fn (Builder $logs) => $this->between($logs, 'created_at')
+                        ->where('activity', 'login')))
+                ->count(),
         ];
     }
 
@@ -80,6 +92,79 @@ class MemberActivity
             ->orderBy('name')
             ->limit($limit)
             ->get();
+    }
+
+    /**
+     * Golongan frekuensi satu anggota: regular, occasional, idle, atau never.
+     */
+    public function frequency(int $requests, bool $everBorrowed): string
+    {
+        return match (true) {
+            ! $everBorrowed => 'never',
+            $requests === 0 => 'idle',
+            $requests >= self::REGULAR_MIN_REQUESTS => 'regular',
+            default => 'occasional',
+        };
+    }
+
+    public static function frequencyLabel(string $frequency): string
+    {
+        return __(match ($frequency) {
+            'regular' => 'Rutin',
+            'occasional' => 'Jarang',
+            'idle' => 'Tidak aktif',
+            default => 'Belum pernah',
+        });
+    }
+
+    /**
+     * Riwayat pinjam setiap anggota aktif. "last_request_at" dan "total" dihitung dari seluruh
+     * riwayat, "requests" hanya pada rentang ini. Yang paling lama tidak meminjam tampil lebih dulu,
+     * yang belum pernah meminjam paling akhir.
+     *
+     * @return Collection<int, array{user: User, last_request_at: CarbonImmutable|null, requests: int, total: int, frequency: string}>
+     */
+    public function memberHistory(): Collection
+    {
+        return $this->activeMembers()
+            ->withMax('loans as last_request_at', 'requested_at')
+            ->withCount([
+                'loans',
+                'loans as requests_count' => fn (Builder $loans) => $this->between($loans, 'requested_at'),
+            ])
+            ->orderBy('name')
+            ->get()
+            ->map(function (User $user) {
+                $last = $user->getAttribute('last_request_at');
+                $requests = (int) $user->getAttribute('requests_count');
+                $total = (int) $user->getAttribute('loans_count');
+
+                return [
+                    'user' => $user,
+                    'last_request_at' => $last ? CarbonImmutable::parse((string) $last) : null,
+                    'requests' => $requests,
+                    'total' => $total,
+                    'frequency' => $this->frequency($requests, $total > 0),
+                ];
+            })
+            ->sortBy(fn (array $row) => $row['last_request_at']?->getTimestamp() ?? PHP_INT_MAX)
+            ->values();
+    }
+
+    /**
+     * @param  Collection<int, array{user: User, last_request_at: CarbonImmutable|null, requests: int, total: int, frequency: string}>  $history
+     * @return array{regular: int, occasional: int, idle: int, never: int}
+     */
+    public function frequencyCounts(Collection $history): array
+    {
+        $count = fn (string $frequency): int => $history->where('frequency', $frequency)->count();
+
+        return [
+            'regular' => $count('regular'),
+            'occasional' => $count('occasional'),
+            'idle' => $count('idle'),
+            'never' => $count('never'),
+        ];
     }
 
     /**

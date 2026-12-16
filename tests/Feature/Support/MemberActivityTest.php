@@ -204,7 +204,10 @@ test('topReaders() ranks members by sessions and counts different books', functi
 test('an empty period gives zeros and empty lists', function () {
     $activity = memberPeriod();
 
-    expect($activity->membership())->toBe(['total' => 0, 'new' => 0, 'borrowers' => 0, 'not_borrowing' => 0, 'never_borrowed' => 0])
+    expect($activity->membership())->toBe([
+        'total' => 0, 'new' => 0, 'borrowers' => 0, 'not_borrowing' => 0, 'never_borrowed' => 0,
+        'all_users' => 0, 'deactivated' => 0, 'engaged' => 0,
+    ])
         ->and($activity->logins())->toBe(['total' => 0, 'users' => 0, 'inactive_members' => 0])
         ->and($activity->reading())->toBe(['sessions' => 0, 'readers' => 0])
         ->and($activity->topBorrowers())->toHaveCount(0)
@@ -231,4 +234,53 @@ test('ActivityLog::record() still works without a book', function () {
     ActivityLog::record('login', 'User login');
 
     $this->assertDatabaseHas('activity_logs', ['activity' => 'login', 'book_id' => null]);
+});
+
+test('membership counts all accounts, deactivated members and members engaged in the period', function () {
+    $borrower = User::factory()->create();
+    $loginOnly = User::factory()->create();
+    User::factory()->create();
+    User::factory()->create(['is_active' => false]);
+    User::factory()->petugas()->create();
+
+    memberLoan($borrower, '2026-03-02 10:00:00');
+    memberLog('login', $loginOnly, '2026-03-03 08:00:00');
+    memberLog('login', $borrower, '2026-03-04 08:00:00');
+
+    $membership = memberPeriod()->membership();
+
+    expect($membership['all_users'])->toBe(5)
+        ->and($membership['deactivated'])->toBe(1)
+        ->and($membership['engaged'])->toBe(2);
+});
+
+test('member history shows the last borrow date and a frequency label', function () {
+    $regular = User::factory()->create(['name' => 'Rutin']);
+    $occasional = User::factory()->create(['name' => 'Jarang']);
+    $idle = User::factory()->create(['name' => 'Diam']);
+    User::factory()->create(['name' => 'Baru']);
+
+    foreach (['2026-03-01 09:00:00', '2026-03-05 09:00:00', '2026-03-09 09:00:00'] as $at) {
+        memberLoan($regular, $at);
+    }
+    memberLoan($occasional, '2026-03-04 09:00:00');
+    memberLoan($idle, '2026-01-10 09:00:00');
+
+    $period = memberPeriod();
+    $rows = $period->memberHistory();
+    $byName = $rows->keyBy(fn (array $row) => $row['user']->name);
+
+    expect($byName['Rutin']['frequency'])->toBe('regular')
+        ->and($byName['Rutin']['requests'])->toBe(3)
+        ->and($byName['Rutin']['last_request_at']?->toDateTimeString())->toBe('2026-03-09 09:00:00')
+        ->and($byName['Jarang']['frequency'])->toBe('occasional')
+        ->and($byName['Diam']['frequency'])->toBe('idle')
+        ->and($byName['Diam']['requests'])->toBe(0)
+        ->and($byName['Diam']['total'])->toBe(1)
+        ->and($byName['Baru']['frequency'])->toBe('never')
+        ->and($byName['Baru']['last_request_at'])->toBeNull();
+
+    // Yang paling lama tidak meminjam dulu, yang belum pernah meminjam paling akhir
+    expect($rows->map(fn (array $row) => $row['user']->name)->all())->toBe(['Diam', 'Jarang', 'Rutin', 'Baru'])
+        ->and($period->frequencyCounts($rows))->toBe(['regular' => 1, 'occasional' => 1, 'idle' => 1, 'never' => 1]);
 });

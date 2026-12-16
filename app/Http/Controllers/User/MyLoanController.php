@@ -42,7 +42,7 @@ class MyLoanController extends Controller
                     return 'dup';
                 }
                 // Pemeriksaan awal; yang menentukan tetap saat petugas menyetujui (dengan penguncian)
-                if (Book::withStock()->findOrFail((int) $data['book_id'])->availableCount() < 1) {
+                if (! Book::withStock()->findOrFail((int) $data['book_id'])->isAvailable()) {
                     return 'no_stock';
                 }
 

@@ -111,6 +111,12 @@ final class AnalyticsSections
             [__('Mengajukan pada periode'), $membership['borrowers']],
             [__('Tidak mengajukan'), $membership['not_borrowing']],
             [__('Belum pernah meminjam'), $membership['never_borrowed']],
+            [__('Total pengguna (semua akun)'), $membership['all_users']],
+            [__('Akun anggota dinonaktifkan'), $membership['deactivated']],
+            [__('Anggota aktif pada periode'), $membership['engaged']],
+            [__('Rutin meminjam'), $report['frequency']['regular']],
+            [__('Jarang meminjam'), $report['frequency']['occasional']],
+            [__('Tidak aktif pada periode'), $report['frequency']['idle']],
         ]);
 
         $sections[] = self::section(__('Peminjam teratas'),
@@ -124,6 +130,17 @@ final class AnalyticsSections
             [__('Anggota'), 'Email', __('Terdaftar')],
             $report['neverBorrowed']->map(fn (User $user) => [
                 $user->name, $user->email, $user->created_at?->format('d/m/Y'),
+            ])->values()->all());
+
+        $sections[] = self::section(__('Riwayat peminjaman anggota'),
+            [__('Anggota'), 'Email', __('Terakhir meminjam'), __('Pengajuan pada periode'), __('Total pengajuan'), __('Frekuensi')],
+            $report['memberHistory']->map(fn (array $row) => [
+                $row['user']->name,
+                $row['user']->email,
+                $row['last_request_at']?->format('d/m/Y H:i') ?? '—',
+                $row['requests'],
+                $row['total'],
+                MemberActivity::frequencyLabel($row['frequency']),
             ])->values()->all());
 
         // Bagian ini hanya untuk admin

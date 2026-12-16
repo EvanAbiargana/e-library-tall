@@ -9,6 +9,12 @@
             'book' => $book,
         ])
 
-        @include('admin.books._items', ['book' => $book, 'items' => $items])
+        @if ($book->hasPhysical())
+            @include('admin.books._items', ['book' => $book, 'items' => $items])
+        @else
+            <flux:callout icon="information-circle" variant="secondary" class="max-w-xl">
+                <flux:callout.text>{{ __('Buku digital tidak memakai eksemplar fisik.') }}</flux:callout.text>
+            </flux:callout>
+        @endif
     </div>
 </x-layouts::app>

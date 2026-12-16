@@ -118,6 +118,17 @@ test('the page shows the pattern, service and stock sections', function () {
         ->assertSee(__('Pemakaian eksemplar'));
 });
 
+test('the page shows the member borrowing history', function () {
+    $member = User::factory()->create(['name' => 'Siti Rahma']);
+    Loan::factory()->create(['user_id' => $member->id]);
+
+    openAnalytics()
+        ->assertOk()
+        ->assertSee(__('Riwayat peminjaman anggota'))
+        ->assertSee('Siti Rahma')
+        ->assertViewHas('frequency', fn (array $f) => $f['occasional'] === 1);
+});
+
 test('the page passes the new insight data to the view', function () {
     openAnalytics()
         ->assertViewHas('categories')

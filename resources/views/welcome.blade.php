@@ -79,12 +79,15 @@
                                 <flux:text size="sm">{{ $book->author }}</flux:text>
                                 <div class="flex items-center gap-2">
                                     <flux:badge size="sm">{{ $book->category->name }}</flux:badge>
+                                    <flux:badge size="sm" color="zinc">{{ \App\Models\Book::typeLabel($book->type) }}</flux:badge>
                                     @if ($book->year)
                                         <flux:text size="sm">{{ $book->year }}</flux:text>
                                     @endif
                                 </div>
                                 @php($available = $book->availableCount())
-                                @if ($book->usable_items_count === 0)
+                                @if (! $book->hasPhysical())
+                                    <flux:badge size="sm" color="green">{{ __('Digital, selalu tersedia') }}</flux:badge>
+                                @elseif ($book->usable_items_count === 0)
                                     <flux:badge size="sm" color="zinc">{{ __('Belum ada eksemplar') }}</flux:badge>
                                 @else
                                     <flux:badge size="sm" :color="$available > 0 ? 'green' : 'red'">
@@ -99,7 +102,7 @@
                                 @if (auth()->user()->role === 'user')
                                     @if (in_array($book->id, $myLoanBookIds, true))
                                         <flux:badge color="amber" class="justify-center">{{ __('Diajukan / sedang dipinjam') }}</flux:badge>
-                                    @elseif ($book->availableCount() > 0)
+                                    @elseif ($book->isAvailable())
                                         <form method="POST" action="{{ route('my-loans.store') }}">
                                             @csrf
                                             <input type="hidden" name="book_id" value="{{ $book->id }}">

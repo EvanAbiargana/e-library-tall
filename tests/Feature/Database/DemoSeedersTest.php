@@ -33,12 +33,24 @@ test('book seeder creates the sample books with cover and pdf', function () {
 
     $this->assertDatabaseCount('books', collect(BookSeeder::BOOKS)->flatten(1)->count());
 
-    Book::all()->each(fn (Book $book) => expect($book->items()->count())->toBe(2));
+    Book::all()->each(fn (Book $book) => expect($book->items()->count())->toBe($book->hasPhysical() ? 2 : 0));
 
     Book::all()->each(function (Book $book) {
         expect(Storage::disk('public')->exists($book->cover))->toBeTrue();
-        expect(Storage::disk('local')->exists($book->file_path))->toBeTrue();
+
+        if ($book->hasDigital()) {
+            expect(Storage::disk('local')->exists($book->file_path))->toBeTrue();
+        } else {
+            expect($book->file_path)->toBeNull();
+        }
     });
+});
+
+test('book seeder creates books of every type', function () {
+    fakePicsum();
+    $this->seed(BookSeeder::class);
+
+    expect(Book::pluck('type')->unique()->sort()->values()->all())->toBe(['digital', 'fisik', 'keduanya']);
 });
 
 test('running the book seeder twice does not duplicate books or download covers again', function () {
@@ -49,7 +61,7 @@ test('running the book seeder twice does not duplicate books or download covers 
     $this->seed(BookSeeder::class);
 
     $this->assertDatabaseCount('books', $total);
-    $this->assertDatabaseCount('book_items', $total * 2);
+    $this->assertDatabaseCount('book_items', Book::where('type', '!=', 'digital')->count() * 2);
     $this->assertDatabaseCount('book_batches', 2);
     Http::assertSentCount($total);
 });
@@ -60,8 +72,8 @@ test('book seeder puts every sample copy in a purchase batch', function () {
 
     $this->assertDatabaseCount('book_batches', 2);
     expect(BookItem::whereNull('batch_id')->count())->toBe(0)
-        ->and(BookItem::where('condition', 'baik')->count())->toBe(Book::count())
-        ->and(BookItem::where('condition', 'baru')->count())->toBe(Book::count());
+        ->and(BookItem::where('condition', 'baik')->count())->toBe(Book::where('type', '!=', 'digital')->count())
+        ->and(BookItem::where('condition', 'baru')->count())->toBe(Book::where('type', '!=', 'digital')->count());
 });
 
 test('a failed cover download leaves the cover empty instead of crashing', function () {
@@ -99,6 +111,16 @@ test('seeded loans follow the application rules', function () {
     Loan::where('status', 'kadaluarsa')->get()->each(
         fn (Loan $loan) => expect($loan->expires_at->isPast())->toBeTrue()
     );
+});
+
+test('loan seeder records handovers and returns for physical loans', function () {
+    fakePicsum();
+    seedDemoData();
+
+    expect(Loan::where('status', 'aktif')->whereNotNull('handed_over_at')->count())->toBeGreaterThan(0)
+        ->and(Loan::where('status', 'aktif')->whereNull('handed_over_at')->count())->toBeGreaterThan(0)
+        ->and(Loan::where('status', 'kadaluarsa')->count())->toBeGreaterThan(0)
+        ->and(Loan::where('status', 'kadaluarsa')->whereNull('returned_at')->count())->toBe(0);
 });
 
 test('loan seeder only borrows the sample books', function () {

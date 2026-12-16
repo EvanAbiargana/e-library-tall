@@ -5,12 +5,14 @@ use App\Http\Controllers\Admin\BookBatchController;
 use App\Http\Controllers\Admin\BookController;
 use App\Http\Controllers\Admin\BookItemController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\ItemLabelController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Manage\AnalyticsController;
 use App\Http\Controllers\Manage\AnalyticsExportController;
+use App\Http\Controllers\Manage\CirculationController;
 use App\Http\Controllers\Manage\LoanController;
 use App\Http\Controllers\Manage\ReportController;
 use App\Http\Controllers\User\MyLoanController;
@@ -36,6 +38,9 @@ Route::middleware(['auth', 'role:admin,petugas'])
     ->name('manage.')
     ->group(function () {
         Route::resource('loans', LoanController::class)->only(['index', 'update']);
+        Route::get('circulation', [CirculationController::class, 'index'])->name('circulation.index');
+        Route::post('circulation/{loan}/handover', [CirculationController::class, 'handover'])->name('circulation.handover');
+        Route::post('circulation/{loan}/return', [CirculationController::class, 'returnBook'])->name('circulation.return');
         Route::get('analytics', AnalyticsController::class)->name('analytics.index');
         Route::get('analytics/excel', [AnalyticsExportController::class, 'excel'])->name('analytics.excel');
         Route::get('analytics/pdf', [AnalyticsExportController::class, 'pdf'])->name('analytics.pdf');
@@ -56,7 +61,11 @@ Route::middleware(['auth', 'role:admin'])
         Route::resource('batches', BookBatchController::class)->only(['index', 'store', 'destroy']);
         Route::post('books/{book}/items', [BookItemController::class, 'store'])->name('books.items.store');
         Route::patch('items/{item}', [BookItemController::class, 'update'])->name('items.update');
+        Route::get('items/{item}', [BookItemController::class, 'show'])->name('items.show');
         Route::delete('items/{item}', [BookItemController::class, 'destroy'])->name('items.destroy');
+        Route::get('books/{book}/labels', [ItemLabelController::class, 'book'])->name('books.labels');
+        Route::get('batches/{batch}/labels', [ItemLabelController::class, 'batch'])->name('batches.labels');
+        Route::get('items/{item}/label', [ItemLabelController::class, 'item'])->name('items.label');
         Route::get('activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
         Route::get('loans/{loan}/override', [LoanController::class, 'overrideForm'])->name('loans.override.form');
         Route::put('loans/{loan}/override', [LoanController::class, 'override'])->name('loans.override');

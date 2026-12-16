@@ -87,6 +87,29 @@ class LoanFactory extends Factory
         return $this->state(['status' => 'dibatalkan']);
     }
 
+    /**
+     * Buku fisik sudah diserahkan petugas ke anggota.
+     */
+    public function handedOver(?CarbonInterface $at = null, ?User $by = null): static
+    {
+        return $this->state(fn () => [
+            'handed_over_at' => $at ?? now(),
+            'handed_over_by' => $by->id ?? User::factory()->petugas(),
+        ]);
+    }
+
+    /**
+     * Buku fisik sudah dikembalikan (status berakhir menjadi "kadaluarsa").
+     */
+    public function returned(?CarbonInterface $at = null, ?User $by = null): static
+    {
+        return $this->state(fn () => [
+            'status' => 'kadaluarsa',
+            'returned_at' => $at ?? now(),
+            'returned_by' => $by->id ?? User::factory()->petugas(),
+        ]);
+    }
+
     public function forItem(?BookItem $item): static
     {
         return $this->state(fn () => $item

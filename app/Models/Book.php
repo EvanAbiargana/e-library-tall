@@ -19,7 +19,9 @@ class Book extends Model
     /** @use HasFactory<BookFactory> */
     use HasFactory;
 
-    protected $fillable = ['category_id', 'title', 'author', 'publisher', 'year', 'description', 'cover', 'file_path', 'file_type'];
+    public const TYPES = ['fisik', 'digital', 'keduanya'];
+
+    protected $fillable = ['category_id', 'title', 'author', 'isbn', 'type', 'publisher', 'year', 'description', 'cover', 'file_path', 'file_type'];
 
     public function category(): BelongsTo
     {
@@ -46,7 +48,7 @@ class Book extends Model
      *
      * @return Collection<int, BookItem>
      */
-    public function addItems(int $count, ?BookBatch $batch = null): Collection
+    public function addItems(int $count, ?BookBatch $batch = null, ?string $location = null): Collection
     {
         $number = (int) $this->items()->pluck('code')
             ->map(fn (string $code) => (int) substr($code, (int) strrpos($code, '-') + 1))
@@ -60,7 +62,7 @@ class Book extends Model
                 $code = sprintf('BK-%05d-%02d', $this->id, $number);
             } while (BookItem::where('code', $code)->exists());
 
-            $created->push($this->items()->create(['code' => $code, 'batch_id' => $batch?->id]));
+            $created->push($this->items()->create(['code' => $code, 'batch_id' => $batch?->id, 'location' => $location]));
         }
 
         return $created;
@@ -83,6 +85,41 @@ class Book extends Model
     public function availableCount(): int
     {
         return (int) $this->free_items_count;
+    }
+
+    public static function typeLabel(string $type): string
+    {
+        return __(match ($type) {
+            'fisik' => 'Fisik',
+            'digital' => 'Digital',
+            'keduanya' => 'Fisik dan digital',
+            default => $type,
+        });
+    }
+
+    /**
+     * Punya eksemplar fisik yang dipinjam (fisik atau keduanya).
+     */
+    public function hasPhysical(): bool
+    {
+        return $this->type !== 'digital';
+    }
+
+    /**
+     * Punya file yang bisa dibaca online (digital atau keduanya).
+     */
+    public function hasDigital(): bool
+    {
+        return $this->type !== 'fisik';
+    }
+
+    /**
+     * Buku digital selalu tersedia. Buku yang punya eksemplar fisik butuh eksemplar bebas.
+     * Panggil lewat query yang memakai scopeWithStock().
+     */
+    public function isAvailable(): bool
+    {
+        return ! $this->hasPhysical() || $this->availableCount() > 0;
     }
 
     public function claimFreeItem(): ?BookItem
