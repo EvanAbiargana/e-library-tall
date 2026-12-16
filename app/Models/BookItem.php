@@ -8,11 +8,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class BookItem extends Model
 {
     /** @use HasFactory<BookItemFactory> */
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     public const STATUSES = ['tersedia', 'rusak', 'hilang'];
 
@@ -92,7 +93,8 @@ class BookItem extends Model
      */
     public function book(): BelongsTo
     {
-        return $this->belongsTo(Book::class);
+        // Riwayat eksemplar tetap menampilkan bukunya walau buku itu sudah dihapus
+        return $this->belongsTo(Book::class)->withTrashed();
     }
 
     /**

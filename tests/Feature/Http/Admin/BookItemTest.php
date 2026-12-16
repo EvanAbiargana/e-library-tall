@@ -143,7 +143,7 @@ test('admin can delete an item that is not borrowed', function () {
 
     $this->delete(route('admin.items.destroy', $item))->assertSessionHas('success');
 
-    $this->assertDatabaseMissing('book_items', ['id' => $item->id]);
+    $this->assertSoftDeleted('book_items', ['id' => $item->id]);
     $this->assertDatabaseHas('activity_logs', ['activity' => 'delete_item']);
 });
 

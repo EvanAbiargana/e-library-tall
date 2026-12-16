@@ -78,7 +78,7 @@ class BookItemLog extends Model
      */
     public function item(): BelongsTo
     {
-        return $this->belongsTo(BookItem::class, 'book_item_id');
+        return $this->belongsTo(BookItem::class, 'book_item_id')->withTrashed();
     }
 
     /**
@@ -86,7 +86,7 @@ class BookItemLog extends Model
      */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     /**

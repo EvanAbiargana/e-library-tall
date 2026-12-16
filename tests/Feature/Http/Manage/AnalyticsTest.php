@@ -2,6 +2,7 @@
 
 use App\Models\ActivityLog;
 use App\Models\Book;
+use App\Models\BookItem;
 use App\Models\Category;
 use App\Models\Loan;
 use App\Models\User;
@@ -120,7 +121,7 @@ test('the page shows the pattern, service and stock sections', function () {
 
 test('the page shows the member borrowing history', function () {
     $member = User::factory()->create(['name' => 'Siti Rahma']);
-    Loan::factory()->create(['user_id' => $member->id]);
+    Loan::factory()->active()->create(['user_id' => $member->id]);
 
     openAnalytics()
         ->assertOk()
@@ -193,4 +194,15 @@ test('admin sees the most read books', function () {
     ActivityLog::create(['user_id' => $reader->id, 'book_id' => $book->id, 'activity' => 'read_book']);
 
     openAnalytics(role: 'admin')->assertSee('Buku Favorit Pembaca');
+});
+
+test('the page shows the item condition summary', function () {
+    BookItem::factory()->count(2)->create(['condition' => 'baik']);
+    BookItem::factory()->create(['condition' => 'rusak_berat']);
+
+    openAnalytics()
+        ->assertOk()
+        ->assertSee(__('Kondisi eksemplar'))
+        ->assertSee(__('eksemplar rusak ringan atau berat perlu diperiksa.'))
+        ->assertViewHas('itemConditions', fn (array $c) => $c['total'] === 3 && $c['attention'] === 1);
 });

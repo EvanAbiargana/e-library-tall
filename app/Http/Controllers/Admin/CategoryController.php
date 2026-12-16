@@ -69,7 +69,7 @@ class CategoryController extends Controller
 
     public function destroy(Category $category)
     {
-        if ($category->books()->exists()) {
+        if ($category->books()->withTrashed()->exists()) {
             return back()->with('error', __('Kategori ini masih memiliki buku.'));
         }
 

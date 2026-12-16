@@ -4,18 +4,24 @@ namespace App\Support;
 
 use App\Models\ActivityLog;
 use App\Models\Book;
+use App\Models\Loan;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Aktivitas anggota (role "user") pada satu rentang tanggal: peminjaman, login, dan membaca.
+ *
+ * "Meminjam" berarti peminjaman sungguhan (lihat Loan::scopeFulfilled): buku fisik sudah
+ * diserahkan atau buku digital sudah disetujui. Pengajuan yang ditolak, dibatalkan, atau
+ * tidak pernah diambil tidak dihitung. Tanggalnya adalah tanggal serah terima (Loan::BORROWED_AT).
  */
 class MemberActivity
 {
-    public const REGULAR_MIN_REQUESTS = 3;
+    public const REGULAR_MIN_BORROWS = 3;
 
     public function __construct(
         public readonly CarbonImmutable $from,
@@ -36,7 +42,7 @@ class MemberActivity
     {
         $total = $this->activeMembers()->count();
         $borrowers = $this->activeMembers()
-            ->whereHas('loans', fn (Builder $loans) => $this->between($loans, 'requested_at'))
+            ->whereHas('loans', fn ($loans) => $loans->fulfilledBetween($this->from, $this->to))
             ->count();
 
         return [
@@ -44,14 +50,16 @@ class MemberActivity
             'new' => $this->activeMembers()->whereBetween('created_at', [$this->from, $this->to])->count(),
             'borrowers' => $borrowers,
             'not_borrowing' => $total - $borrowers,
-            'never_borrowed' => $this->activeMembers()->whereDoesntHave('loans')->count(),
+            'never_borrowed' => $this->activeMembers()
+                ->whereDoesntHave('loans', fn ($loans) => $loans->fulfilled())
+                ->count(),
             // Semua akun, apa pun perannya
             'all_users' => User::query()->count(),
             'deactivated' => User::query()->where('role', 'user')->where('is_active', false)->count(),
-            // Anggota aktif yang mengajukan pinjaman ATAU login pada rentang ini
+            // Anggota aktif yang meminjam ATAU login pada rentang ini
             'engaged' => $this->activeMembers()
                 ->where(fn (Builder $member) => $member
-                    ->whereHas('loans', fn (Builder $loans) => $this->between($loans, 'requested_at'))
+                    ->whereHas('loans', fn ($loans) => $loans->fulfilledBetween($this->from, $this->to))
                     ->orWhereHas('activityLogs', fn (Builder $logs) => $this->between($logs, 'created_at')
                         ->where('activity', 'login')))
                 ->count(),
@@ -59,7 +67,8 @@ class MemberActivity
     }
 
     /**
-     * Anggota dengan pengajuan terbanyak pada rentang ini.
+     * Anggota yang paling banyak meminjam pada rentang ini. "borrowed_count" adalah peminjaman
+     * sungguhan, "requests_count" semua pengajuan pada rentang yang sama.
      *
      * @return Collection<int, User>
      */
@@ -67,27 +76,27 @@ class MemberActivity
     {
         return User::query()
             ->where('role', 'user')
-            ->whereHas('loans', fn (Builder $loans) => $this->between($loans, 'requested_at'))
+            ->whereHas('loans', fn ($loans) => $loans->fulfilledBetween($this->from, $this->to))
             ->withCount([
+                'loans as borrowed_count' => fn ($loans) => $loans->fulfilledBetween($this->from, $this->to),
                 'loans as requests_count' => fn (Builder $loans) => $this->between($loans, 'requested_at'),
-                'loans as approved_count' => fn (Builder $loans) => $this->between($loans, 'requested_at')
-                    ->whereIn('status', LoanAnalytics::APPROVED_STATUSES),
             ])
-            ->orderByDesc('requests_count')
+            ->orderByDesc('borrowed_count')
             ->orderBy('name')
             ->limit($limit)
             ->get();
     }
 
     /**
-     * Anggota aktif yang belum pernah mengajukan peminjaman sama sekali, terbaru dulu.
+     * Anggota aktif yang belum pernah meminjam sama sekali, terbaru dulu. Pengajuan yang
+     * ditolak atau tidak pernah diambil tidak membuat anggota dianggap pernah meminjam.
      *
      * @return Collection<int, User>
      */
     public function neverBorrowed(int $limit = 10): Collection
     {
         return $this->activeMembers()
-            ->whereDoesntHave('loans')
+            ->whereDoesntHave('loans', fn ($loans) => $loans->fulfilled())
             ->orderByDesc('created_at')
             ->orderBy('name')
             ->limit($limit)
@@ -97,12 +106,12 @@ class MemberActivity
     /**
      * Golongan frekuensi satu anggota: regular, occasional, idle, atau never.
      */
-    public function frequency(int $requests, bool $everBorrowed): string
+    public function frequency(int $borrowed, bool $everBorrowed): string
     {
         return match (true) {
             ! $everBorrowed => 'never',
-            $requests === 0 => 'idle',
-            $requests >= self::REGULAR_MIN_REQUESTS => 'regular',
+            $borrowed === 0 => 'idle',
+            $borrowed >= self::REGULAR_MIN_BORROWS => 'regular',
             default => 'occasional',
         };
     }
@@ -118,41 +127,41 @@ class MemberActivity
     }
 
     /**
-     * Riwayat pinjam setiap anggota aktif. "last_request_at" dan "total" dihitung dari seluruh
-     * riwayat, "requests" hanya pada rentang ini. Yang paling lama tidak meminjam tampil lebih dulu,
-     * yang belum pernah meminjam paling akhir.
+     * Riwayat pinjam setiap anggota aktif, dari peminjaman sungguhan. "last_borrowed_at" dan
+     * "total" dihitung dari seluruh riwayat, "borrowed" hanya pada rentang ini. Yang paling lama
+     * tidak meminjam tampil lebih dulu, yang belum pernah meminjam paling akhir.
      *
-     * @return Collection<int, array{user: User, last_request_at: CarbonImmutable|null, requests: int, total: int, frequency: string}>
+     * @return Collection<int, array{user: User, last_borrowed_at: CarbonImmutable|null, borrowed: int, total: int, frequency: string}>
      */
     public function memberHistory(): Collection
     {
         return $this->activeMembers()
-            ->withMax('loans as last_request_at', 'requested_at')
+            ->withMax(['loans as last_borrowed_at' => fn ($loans) => $loans->fulfilled()], DB::raw(Loan::BORROWED_AT))
             ->withCount([
-                'loans',
-                'loans as requests_count' => fn (Builder $loans) => $this->between($loans, 'requested_at'),
+                'loans' => fn ($loans) => $loans->fulfilled(),
+                'loans as borrowed_count' => fn ($loans) => $loans->fulfilledBetween($this->from, $this->to),
             ])
             ->orderBy('name')
             ->get()
             ->map(function (User $user) {
-                $last = $user->getAttribute('last_request_at');
-                $requests = (int) $user->getAttribute('requests_count');
+                $last = $user->getAttribute('last_borrowed_at');
+                $borrowed = (int) $user->getAttribute('borrowed_count');
                 $total = (int) $user->getAttribute('loans_count');
 
                 return [
                     'user' => $user,
-                    'last_request_at' => $last ? CarbonImmutable::parse((string) $last) : null,
-                    'requests' => $requests,
+                    'last_borrowed_at' => $last ? CarbonImmutable::parse((string) $last) : null,
+                    'borrowed' => $borrowed,
                     'total' => $total,
-                    'frequency' => $this->frequency($requests, $total > 0),
+                    'frequency' => $this->frequency($borrowed, $total > 0),
                 ];
             })
-            ->sortBy(fn (array $row) => $row['last_request_at']?->getTimestamp() ?? PHP_INT_MAX)
+            ->sortBy(fn (array $row) => $row['last_borrowed_at']?->getTimestamp() ?? PHP_INT_MAX)
             ->values();
     }
 
     /**
-     * @param  Collection<int, array{user: User, last_request_at: CarbonImmutable|null, requests: int, total: int, frequency: string}>  $history
+     * @param  Collection<int, array{user: User, last_borrowed_at: CarbonImmutable|null, borrowed: int, total: int, frequency: string}>  $history
      * @return array{regular: int, occasional: int, idle: int, never: int}
      */
     public function frequencyCounts(Collection $history): array
@@ -214,7 +223,7 @@ class MemberActivity
             ->limit($limit)
             ->get();
 
-        $books = Book::whereIn('id', $rows->pluck('book_id'))->get()->keyBy('id');
+        $books = Book::withTrashed()->whereIn('id', $rows->pluck('book_id'))->get()->keyBy('id');
 
         /** @var Collection<int, array{book: Book, reads: int, readers: int}> $result */
         $result = new Collection;
@@ -252,7 +261,7 @@ class MemberActivity
             ->limit($limit)
             ->get();
 
-        $users = User::whereIn('id', $rows->pluck('user_id'))->get()->keyBy('id');
+        $users = User::withTrashed()->whereIn('id', $rows->pluck('user_id'))->get()->keyBy('id');
 
         /** @var Collection<int, array{user: User, reads: int, books: int}> $result */
         $result = new Collection;

@@ -48,21 +48,31 @@ test('running the seeder twice does not duplicate accounts', function () {
     $this->assertDatabaseCount('users', 3);
 });
 
-test('deleting a book also deletes its loans (cascade)', function () {
+test('deleting a book keeps its loans (soft delete)', function () {
     $loan = Loan::factory()->create();
 
     $loan->book->delete();
 
-    $this->assertDatabaseMissing('loans', ['id' => $loan->id]);
+    $this->assertDatabaseHas('loans', ['id' => $loan->id]);
+    $this->assertSoftDeleted('books', ['id' => $loan->book_id]);
 });
 
-test('deleting a petugas keeps the loan but clears approved_by', function () {
+test('the database refuses to really delete a book that still has loans', function () {
+    $loan = Loan::factory()->create();
+
+    expect(fn () => $loan->book->forceDelete())->toThrow(QueryException::class);
+
+    $this->assertDatabaseHas('loans', ['id' => $loan->id]);
+});
+
+test('deleting a petugas keeps the loan and who approved it', function () {
     $loan = Loan::factory()->active()->create();
     $petugasId = $loan->approved_by;
 
     User::findOrFail($petugasId)->delete();
 
-    $this->assertDatabaseHas('loans', ['id' => $loan->id, 'approved_by' => null]);
+    $this->assertDatabaseHas('loans', ['id' => $loan->id, 'approved_by' => $petugasId]);
+    expect($loan->fresh()->approver->id)->toBe($petugasId);
 });
 
 test('category name must be unique at the database level', function () {

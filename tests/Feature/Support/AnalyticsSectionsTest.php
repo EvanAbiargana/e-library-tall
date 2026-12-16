@@ -14,11 +14,11 @@ function sectionsFor(bool $admin): array
 }
 
 test('petugas gets no login and reading sections', function () {
-    expect(sectionsFor(false))->toHaveCount(13);
+    expect(sectionsFor(false))->toHaveCount(14);
 });
 
 test('admin also gets the login and reading sections', function () {
-    expect(sectionsFor(true))->toHaveCount(16);
+    expect(sectionsFor(true))->toHaveCount(17);
 });
 
 test('every row has as many cells as there are headings', function () {
@@ -49,4 +49,16 @@ test('sheet titles are valid for Excel', function () {
 
     expect(mb_strlen($sheet->title()))->toBeLessThanOrEqual(31)
         ->and($sheet->title())->not->toMatch('/[\\\\\/?*:\[\]]/');
+});
+
+test('the item condition section lists every condition and status with its share', function () {
+    BookItem::factory()->count(3)->create(['condition' => 'baik']);
+    BookItem::factory()->create(['condition' => 'rusak_berat', 'status' => 'rusak']);
+
+    $section = collect(sectionsFor(false))->firstWhere('title', __('Kondisi eksemplar'));
+    $rows = collect($section['rows'])->keyBy(0);
+
+    expect($section['rows'])->toHaveCount(7)
+        ->and($rows[__('Kondisi').': '.BookItem::conditionLabel('baik')])->toBe([__('Kondisi').': '.BookItem::conditionLabel('baik'), 3, '75%'])
+        ->and($rows[__('Status').': Rusak'][1])->toBe(1);
 });

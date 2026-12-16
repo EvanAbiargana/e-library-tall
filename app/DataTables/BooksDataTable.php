@@ -43,6 +43,7 @@ class BooksDataTable extends DataTable
             ->with('category:id,name')
             ->select('books.*')
             ->withCount('items')
+            ->when(request('trashed') === '1', fn ($q) => $q->onlyTrashed())
             ->when(request('category_id'), fn ($q, $id) => $q->where('books.category_id', $id));
     }
 
@@ -53,7 +54,7 @@ class BooksDataTable extends DataTable
             ->columns($this->getColumns())
             ->ajax([
                 'url' => route('admin.books.index'),
-                'data' => 'function (d) { d.category_id = document.getElementById("category-filter")?.value || ""; }',
+                'data' => 'function (d) { d.category_id = document.getElementById("category-filter")?.value || ""; d.trashed = document.getElementById("trashed-filter")?.value || ""; }',
             ])
             ->orderBy(2)
             ->parameters(['language' => DataTableLang::get()]);

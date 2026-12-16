@@ -57,11 +57,15 @@ Route::middleware(['auth', 'role:admin'])
         Route::resource('categories', CategoryController::class)->except('show');
         Route::resource('users', UserController::class)->except('show');
         Route::patch('users/{user}/toggle', [UserController::class, 'toggle'])->name('users.toggle');
+        Route::patch('users/{user}/restore', [UserController::class, 'restore'])->withTrashed()->name('users.restore');
         Route::resource('books', BookController::class)->except('show');
-        Route::resource('batches', BookBatchController::class)->only(['index', 'store', 'destroy']);
+        Route::patch('books/{book}/restore', [BookController::class, 'restore'])->withTrashed()->name('books.restore');
+        Route::resource('batches', BookBatchController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
+        Route::post('batches/{batch}/items', [BookBatchController::class, 'addItems'])->name('batches.items.store');
         Route::post('books/{book}/items', [BookItemController::class, 'store'])->name('books.items.store');
         Route::patch('items/{item}', [BookItemController::class, 'update'])->name('items.update');
-        Route::get('items/{item}', [BookItemController::class, 'show'])->name('items.show');
+        Route::get('items/{item}', [BookItemController::class, 'show'])->withTrashed()->name('items.show');
+        Route::patch('items/{item}/restore', [BookItemController::class, 'restore'])->withTrashed()->name('items.restore');
         Route::delete('items/{item}', [BookItemController::class, 'destroy'])->name('items.destroy');
         Route::get('books/{book}/labels', [ItemLabelController::class, 'book'])->name('books.labels');
         Route::get('batches/{batch}/labels', [ItemLabelController::class, 'batch'])->name('batches.labels');

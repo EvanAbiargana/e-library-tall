@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Book;
+use App\Models\BookItem;
 use App\Models\Category;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -54,6 +55,7 @@ final class AnalyticsSections
             [__('Total pengajuan'), $summary['total']],
             [__('Anggota yang mengajukan'), $summary['borrowers']],
             [__('Disetujui'), $summary['approved']],
+            [__('Peminjaman terlaksana'), $summary['borrowed']],
             [__('Ditolak'), $summary['rejected']],
             [__('Dibatalkan anggota'), $summary['cancelled']],
             [__('Masih menunggu'), $summary['pending']],
@@ -79,6 +81,17 @@ final class AnalyticsSections
             [__('Terpakai saat ini'), $percent($stock['in_use_rate'])],
             [__('Pemakaian selama periode'), $percent($stock['period_utilization'])],
         ]);
+
+        $itemConditions = $report['itemConditions'];
+        $conditionRows = [];
+        foreach ($itemConditions['conditions'] as $condition => $row) {
+            $conditionRows[] = [__('Kondisi').': '.BookItem::conditionLabel($condition), $row['count'], $percent($row['percent'])];
+        }
+        foreach ($itemConditions['statuses'] as $status => $row) {
+            $conditionRows[] = [__('Status').': '.ucfirst($status), $row['count'], $percent($row['percent'])];
+        }
+
+        $sections[] = self::section(__('Kondisi eksemplar'), [__('Indikator'), __('Jumlah'), __('Persentase')], $conditionRows);
 
         $sections[] = self::section(__('Pengajuan per hari'), [__('Tanggal'), __('Pengajuan')],
             $report['trend']->map(fn (array $day) => [$day['label'], $day['total']])->values()->all());
@@ -108,8 +121,8 @@ final class AnalyticsSections
         $sections[] = self::section(__('Aktivitas anggota'), [__('Indikator'), __('Nilai')], [
             [__('Anggota aktif'), $membership['total']],
             [__('Anggota baru'), $membership['new']],
-            [__('Mengajukan pada periode'), $membership['borrowers']],
-            [__('Tidak mengajukan'), $membership['not_borrowing']],
+            [__('Meminjam pada periode'), $membership['borrowers']],
+            [__('Tidak meminjam'), $membership['not_borrowing']],
             [__('Belum pernah meminjam'), $membership['never_borrowed']],
             [__('Total pengguna (semua akun)'), $membership['all_users']],
             [__('Akun anggota dinonaktifkan'), $membership['deactivated']],
@@ -120,10 +133,10 @@ final class AnalyticsSections
         ]);
 
         $sections[] = self::section(__('Peminjam teratas'),
-            ['#', __('Anggota'), 'Email', __('Diajukan'), __('Disetujui')],
+            ['#', __('Anggota'), 'Email', __('Dipinjam'), __('Diajukan')],
             $report['topBorrowers']->values()->map(fn (User $user, int $i) => [
                 $i + 1, $user->name, $user->email,
-                $count($user, 'requests_count'), $count($user, 'approved_count'),
+                $count($user, 'borrowed_count'), $count($user, 'requests_count'),
             ])->all());
 
         $sections[] = self::section(__('Anggota yang belum pernah meminjam'),
@@ -133,12 +146,12 @@ final class AnalyticsSections
             ])->values()->all());
 
         $sections[] = self::section(__('Riwayat peminjaman anggota'),
-            [__('Anggota'), 'Email', __('Terakhir meminjam'), __('Pengajuan pada periode'), __('Total pengajuan'), __('Frekuensi')],
+            [__('Anggota'), 'Email', __('Terakhir meminjam'), __('Dipinjam pada periode'), __('Total dipinjam'), __('Frekuensi')],
             $report['memberHistory']->map(fn (array $row) => [
                 $row['user']->name,
                 $row['user']->email,
-                $row['last_request_at']?->format('d/m/Y H:i') ?? '—',
-                $row['requests'],
+                $row['last_borrowed_at']?->format('d/m/Y H:i') ?? '—',
+                $row['borrowed'],
                 $row['total'],
                 MemberActivity::frequencyLabel($row['frequency']),
             ])->values()->all());

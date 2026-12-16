@@ -34,6 +34,7 @@ final class AnalyticsReport
             ),
             'service' => $analytics->service(),
             'stock' => $analytics->stock(),
+            'itemConditions' => $analytics->itemConditions(),
             'waiting' => $analytics->waitingForStock(),
             'isAdmin' => $isAdmin,
             'membership' => $members->membership(),

@@ -112,7 +112,7 @@ test('replacing the cover removes the old cover file', function () {
     expect(Storage::disk('public')->exists($book->refresh()->cover))->toBeTrue();
 });
 
-test('deleting a book also removes its files', function () {
+test('deleting a book keeps its files so it can be restored', function () {
     Storage::disk('public')->put('covers/x.jpg', 'x');
     Storage::disk('local')->put('books/x.pdf', 'x');
     $book = Book::factory()->create(['cover' => 'covers/x.jpg', 'file_path' => 'books/x.pdf']);
@@ -120,9 +120,9 @@ test('deleting a book also removes its files', function () {
     $this->delete(route('admin.books.destroy', $book))
         ->assertSessionHas('success');
 
-    $this->assertDatabaseMissing('books', ['id' => $book->id]);
-    expect(Storage::disk('public')->exists('covers/x.jpg'))->toBeFalse();
-    expect(Storage::disk('local')->exists('books/x.pdf'))->toBeFalse();
+    $this->assertSoftDeleted('books', ['id' => $book->id]);
+    expect(Storage::disk('public')->exists('covers/x.jpg'))->toBeTrue();
+    expect(Storage::disk('local')->exists('books/x.pdf'))->toBeTrue();
     $this->assertDatabaseHas('activity_logs', ['activity' => 'delete_book']);
 });
 

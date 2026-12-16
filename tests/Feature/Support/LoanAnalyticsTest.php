@@ -243,3 +243,75 @@ test('formatMinutes() writes short readable durations', function (?int $minutes,
     [1500, '1 hari 1 jam'],
     [2880, '2 hari'],
 ]);
+
+test('summary() counts real loans separately from approved requests', function () {
+    // Disetujui dan sudah diserahkan: peminjaman sungguhan
+    insightLoan('2026-03-02 10:00:00', 'aktif', [
+        'approved_at' => '2026-03-02 11:00:00', 'handed_over_at' => '2026-03-03 09:00:00',
+        'book_item_id' => BookItem::factory()->create()->id,
+    ]);
+    // Buku digital yang disetujui: langsung dihitung
+    insightLoan('2026-03-04 10:00:00', 'aktif', ['approved_at' => '2026-03-04 10:30:00']);
+    // Disetujui tetapi buku fisiknya belum diambil: disetujui, belum terlaksana
+    insightLoan('2026-03-05 10:00:00', 'aktif', [
+        'approved_at' => '2026-03-05 11:00:00',
+        'book_item_id' => BookItem::factory()->create()->id,
+    ]);
+    insightLoan('2026-03-06 10:00:00', 'ditolak');
+
+    $summary = insightPeriod()->summary();
+
+    expect($summary['total'])->toBe(4)
+        ->and($summary['approved'])->toBe(3)
+        ->and($summary['borrowed'])->toBe(2);
+});
+
+test('itemConditions counts copies per condition and per status', function () {
+    BookItem::factory()->count(2)->create(['condition' => 'baru']);
+    BookItem::factory()->create(['condition' => 'baik']);
+    BookItem::factory()->create(['condition' => 'rusak_ringan', 'status' => 'rusak']);
+    BookItem::factory()->create(['condition' => 'rusak_berat', 'status' => 'hilang']);
+
+    $result = insightPeriod()->itemConditions();
+
+    expect($result['total'])->toBe(5)
+        ->and($result['conditions']['baru']['count'])->toBe(2)
+        ->and($result['conditions']['baik']['count'])->toBe(1)
+        ->and($result['conditions']['rusak_ringan']['count'])->toBe(1)
+        ->and($result['conditions']['rusak_berat']['count'])->toBe(1)
+        ->and($result['statuses']['tersedia']['count'])->toBe(3)
+        ->and($result['statuses']['rusak']['count'])->toBe(1)
+        ->and($result['statuses']['hilang']['count'])->toBe(1)
+        ->and($result['attention'])->toBe(2);
+});
+
+test('itemConditions gives each share as a percentage of all copies', function () {
+    BookItem::factory()->count(3)->create(['condition' => 'baik']);
+    BookItem::factory()->create(['condition' => 'rusak_berat']);
+
+    $result = insightPeriod()->itemConditions();
+
+    expect($result['conditions']['baik']['percent'])->toBe(75.0)
+        ->and($result['conditions']['rusak_berat']['percent'])->toBe(25.0)
+        ->and($result['conditions']['baru']['percent'])->toBe(0.0);
+});
+
+test('itemConditions ignores deleted copies and copies of deleted books', function () {
+    BookItem::factory()->create(['condition' => 'baik']);
+    BookItem::factory()->create(['condition' => 'rusak_berat'])->delete();
+    BookItem::factory()->create(['condition' => 'rusak_ringan'])->book->delete();
+
+    $result = insightPeriod()->itemConditions();
+
+    expect($result['total'])->toBe(1)
+        ->and($result['attention'])->toBe(0);
+});
+
+test('itemConditions has zero counts and no percentages when there are no copies', function () {
+    $result = insightPeriod()->itemConditions();
+
+    expect($result['total'])->toBe(0)
+        ->and($result['conditions']['baik'])->toBe(['count' => 0, 'percent' => null])
+        ->and($result['statuses']['tersedia'])->toBe(['count' => 0, 'percent' => null])
+        ->and($result['attention'])->toBe(0);
+});

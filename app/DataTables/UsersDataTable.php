@@ -40,6 +40,7 @@ class UsersDataTable extends DataTable
     public function query(User $model): QueryBuilder
     {
         return $model->newQuery()
+            ->when(request('trashed') === '1', fn ($q) => $q->onlyTrashed())
             ->when(request('role'), fn ($q, $role) => $q->where('role', $role));
     }
 
@@ -50,7 +51,7 @@ class UsersDataTable extends DataTable
             ->columns($this->getColumns())
             ->ajax([
                 'url' => route('admin.users.index'),
-                'data' => 'function (d) { d.role = document.getElementById("role-filter")?.value || ""; }',
+                'data' => 'function (d) { d.role = document.getElementById("role-filter")?.value || ""; d.trashed = document.getElementById("trashed-filter")?.value || ""; }',
             ])
             ->orderBy(6, 'desc')
             ->parameters(['language' => DataTableLang::get()]);

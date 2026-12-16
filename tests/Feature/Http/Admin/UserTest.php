@@ -118,7 +118,7 @@ test('admin can delete a user without open loans', function () {
 
     $this->delete(route('admin.users.destroy', $user))->assertSessionHas('success');
 
-    $this->assertDatabaseMissing('users', ['id' => $user->id]);
+    $this->assertSoftDeleted('users', ['id' => $user->id]);
     $this->assertDatabaseHas('activity_logs', ['activity' => 'delete_user']);
 });
 

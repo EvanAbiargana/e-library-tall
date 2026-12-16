@@ -9,6 +9,7 @@ use App\Models\Book;
 use App\Models\BookBatch;
 use App\Models\Category;
 use App\Rules\Isbn;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -90,6 +91,7 @@ class BookController extends Controller
                 ->with(['loans' => fn ($query) => $query->where('status', 'aktif')->with('user:id,name')])
                 ->orderBy('code')
                 ->get(),
+            'trashedItems' => $book->items()->onlyTrashed()->orderBy('code')->get(),
             'categories' => Category::orderBy('name')->get(),
             'batches' => BookBatch::latest('id')->get(),
         ]);
@@ -150,8 +152,6 @@ class BookController extends Controller
             return back()->with('error', __('Buku ini masih memiliki peminjaman pending/aktif.'));
         }
 
-        $cover = $book->cover;
-        $file = $book->file_path;
         $title = $book->title;
 
         try {
@@ -165,20 +165,20 @@ class BookController extends Controller
             return back()->with('error', __('Gagal menghapus buku. Silakan coba lagi.'));
         }
 
-        try {
-            if ($cover) {
-                Storage::disk('public')->delete($cover);
-            }
-            if ($file) {
-                Storage::disk('local')->delete($file);
-            }
-        } catch (Throwable $e) {
-            Log::warning('book.files_cleanup_failed', ['book_id' => $book->id, 'error' => $e->getMessage()]);
-        }
-
+        // Cover dan file buku sengaja tidak dihapus: bukunya masih bisa dipulihkan
         Log::info('book.deleted', ['title' => $title, 'by' => auth()->id()]);
 
         return back()->with('success', __('Buku dihapus.'));
+    }
+
+    public function restore(Book $book): RedirectResponse
+    {
+        DB::transaction(function () use ($book) {
+            $book->restore();
+            ActivityLog::record('restore_book', "Memulihkan buku: {$book->title}", $book->id);
+        });
+
+        return back()->with('success', __('Buku dipulihkan.'));
     }
 
     /**

@@ -48,6 +48,9 @@
             <x-stat-card label="{{ __('Disetujui') }}" :value="$summary['approved']">
                 <flux:icon.check-circle class="size-6" />
             </x-stat-card>
+            <x-stat-card label="{{ __('Peminjaman terlaksana') }}" :value="$summary['borrowed']">
+                <flux:icon.book-open class="size-6" />
+            </x-stat-card>
             <x-stat-card label="{{ __('Ditolak') }}" :value="$summary['rejected']">
                 <flux:icon.x-circle class="size-6" />
             </x-stat-card>
@@ -127,7 +130,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="py-4 text-zinc-500">{{ __('Belum ada pengajuan pada periode ini.') }}</td>
+                                    <td colspan="5" class="py-4 text-zinc-500">{{ __('Belum ada peminjaman pada periode ini.') }}</td>
                                 </tr>
                             @endforelse
                         </tbody>
@@ -268,6 +271,50 @@
             </x-stat-text>
         </div>
 
+        {{-- Kondisi eksemplar --}}
+        <flux:card>
+            <flux:heading>{{ __('Kondisi eksemplar') }}</flux:heading>
+            <flux:text>
+                {{ __('Kondisi semua eksemplar saat ini.') }}
+                @if ($itemConditions['attention'] > 0)
+                    {{ $itemConditions['attention'] }} {{ __('eksemplar rusak ringan atau berat perlu diperiksa.') }}
+                @endif
+            </flux:text>
+
+            <div class="mt-4 grid gap-6 lg:grid-cols-2">
+                @foreach ([
+                    __('Kondisi') => ['rows' => $itemConditions['conditions'], 'label' => fn (string $key) => \App\Models\BookItem::conditionLabel($key)],
+                    __('Status') => ['rows' => $itemConditions['statuses'], 'label' => fn (string $key) => ucfirst($key)],
+                ] as $heading => $group)
+                    <table class="w-full text-left text-sm">
+                        <thead>
+                            <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
+                                <th class="py-2 pr-3 font-medium">{{ $heading }}</th>
+                                <th class="py-2 pr-3 text-right font-medium">{{ __('Jumlah') }}</th>
+                                <th class="w-40 py-2 font-medium">{{ __('Persentase') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($group['rows'] as $key => $row)
+                                <tr class="border-b border-zinc-200 dark:border-zinc-700">
+                                    <td class="py-2 pr-3">{{ $group['label']($key) }}</td>
+                                    <td class="py-2 pr-3 text-right">{{ $row['count'] }}</td>
+                                    <td class="py-2">
+                                        <div class="flex items-center gap-2">
+                                            <div class="h-2 flex-1 rounded bg-zinc-100 dark:bg-zinc-700">
+                                                <div class="h-2 rounded bg-zinc-500" style="width: {{ $row['percent'] ?? 0 }}%"></div>
+                                            </div>
+                                            <span class="w-12 text-right text-xs">{{ $row['percent'] === null ? '—' : $row['percent'].'%' }}</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endforeach
+            </div>
+        </flux:card>
+
         <flux:card>
             <flux:heading>{{ __('Buku dengan antrean tetapi stok habis') }}</flux:heading>
             <flux:text>{{ __('Pertimbangkan menambah eksemplar untuk buku-buku ini.') }}</flux:text>
@@ -302,8 +349,9 @@
         {{-- Aktivitas anggota --}}
         <div>
             <flux:heading size="lg" level="2">{{ __('Aktivitas anggota') }}</flux:heading>
-            <flux:text>{{ __('Anggota aktif dengan peran anggota. Pengajuan dihitung pada periode yang dipilih.') }}</flux:text>
-            <flux:text>{{ __('Anggota aktif = akun yang belum dinonaktifkan. Aktif pada periode = mengajukan pinjaman atau login pada periode yang dipilih.') }}</flux:text>
+            <flux:text>{{ __('Anggota aktif dengan peran anggota. Peminjaman dihitung pada periode yang dipilih, berdasarkan tanggal buku diserahkan.') }}</flux:text>
+            <flux:text>{{ __('Meminjam = buku fisik sudah diserahkan atau buku digital sudah disetujui. Pengajuan yang ditolak, dibatalkan, atau tidak diambil tidak dihitung.') }}</flux:text>
+            <flux:text>{{ __('Anggota aktif = akun yang belum dinonaktifkan. Aktif pada periode = meminjam atau login pada periode yang dipilih.') }}</flux:text>
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
@@ -313,10 +361,10 @@
             <x-stat-card label="{{ __('Anggota baru') }}" :value="$membership['new']">
                 <flux:icon.user-plus class="size-6" />
             </x-stat-card>
-            <x-stat-card label="{{ __('Mengajukan pada periode') }}" :value="$membership['borrowers']">
+            <x-stat-card label="{{ __('Meminjam pada periode') }}" :value="$membership['borrowers']">
                 <flux:icon.book-open class="size-6" />
             </x-stat-card>
-            <x-stat-card label="{{ __('Tidak mengajukan') }}" :value="$membership['not_borrowing']">
+            <x-stat-card label="{{ __('Tidak meminjam') }}" :value="$membership['not_borrowing']">
                 <flux:icon.user-minus class="size-6" />
             </x-stat-card>
             <x-stat-card label="{{ __('Belum pernah meminjam') }}" :value="$membership['never_borrowed']">
@@ -354,8 +402,8 @@
                             <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                                 <th class="py-2 pr-3 font-medium">#</th>
                                 <th class="py-2 pr-3 font-medium">{{ __('Anggota') }}</th>
-                                <th class="py-2 pr-3 text-right font-medium">{{ __('Diajukan') }}</th>
-                                <th class="py-2 text-right font-medium">{{ __('Disetujui') }}</th>
+                                <th class="py-2 pr-3 text-right font-medium">{{ __('Dipinjam') }}</th>
+                                <th class="py-2 text-right font-medium">{{ __('Diajukan') }}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -366,8 +414,8 @@
                                         <div class="font-medium">{{ $member->name }}</div>
                                         <flux:text size="sm">{{ $member->email }}</flux:text>
                                     </td>
-                                    <td class="py-2 pr-3 text-right">{{ $member->requests_count }}</td>
-                                    <td class="py-2 text-right">{{ $member->approved_count }}</td>
+                                    <td class="py-2 pr-3 text-right">{{ $member->borrowed_count }}</td>
+                                    <td class="py-2 text-right">{{ $member->requests_count }}</td>
                                 </tr>
                             @empty
                                 <tr>
@@ -402,7 +450,7 @@
 
         <flux:card>
             <flux:heading>{{ __('Riwayat peminjaman anggota') }}</flux:heading>
-            <flux:text>{{ __('Yang paling lama tidak meminjam tampil lebih dulu. Rutin = minimal :n pengajuan pada periode.', ['n' => \App\Support\MemberActivity::REGULAR_MIN_REQUESTS]) }}</flux:text>
+            <flux:text>{{ __('Yang paling lama tidak meminjam tampil lebih dulu. Rutin = minimal :n peminjaman pada periode.', ['n' => \App\Support\MemberActivity::REGULAR_MIN_BORROWS]) }}</flux:text>
             <div class="mt-4 overflow-x-auto">
                 <table class="w-full text-left text-sm">
                     <thead>
@@ -422,14 +470,14 @@
                                     <flux:text size="sm">{{ $row['user']->email }}</flux:text>
                                 </td>
                                 <td class="py-2 pr-3">
-                                    @if ($row['last_request_at'])
-                                        <div>{{ $row['last_request_at']->translatedFormat('d M Y') }}</div>
-                                        <flux:text size="sm">{{ $row['last_request_at']->diffForHumans() }}</flux:text>
+                                    @if ($row['last_borrowed_at'])
+                                        <div>{{ $row['last_borrowed_at']->translatedFormat('d M Y') }}</div>
+                                        <flux:text size="sm">{{ $row['last_borrowed_at']->diffForHumans() }}</flux:text>
                                     @else
                                         —
                                     @endif
                                 </td>
-                                <td class="py-2 pr-3 text-right">{{ $row['requests'] }}</td>
+                                <td class="py-2 pr-3 text-right">{{ $row['borrowed'] }}</td>
                                 <td class="py-2 pr-3 text-right">{{ $row['total'] }}</td>
                                 <td class="py-2">
                                     <flux:badge :color="$frequencyColors[$row['frequency']]">

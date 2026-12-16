@@ -20,6 +20,10 @@ class ReadController extends Controller
 
         $loan->load('book');
 
+        if ($loan->book->trashed()) {
+            return redirect()->route('my-loans.index')->with('error', __('Buku ini sudah tidak tersedia.'));
+        }
+
         if (! $loan->book->hasDigital() || blank($loan->book->file_path)) {
             return redirect()->route('my-loans.index')->with('error', __('Buku ini tidak memiliki versi digital.'));
         }
@@ -39,6 +43,8 @@ class ReadController extends Controller
             403,
             'Buka buku lewat halaman baca.'
         );
+
+        abort_if($loan->book->trashed(), 404, 'Buku ini sudah tidak tersedia.');
 
         $path = $loan->book->file_path;
 

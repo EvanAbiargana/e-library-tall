@@ -59,9 +59,22 @@ class BookItemController extends Controller
 
         $code = $item->code;
         $item->delete();
-        ActivityLog::record('delete_item', "Menghapus eksemplar {$code}");
+        ActivityLog::record('delete_item', "Menghapus eksemplar {$code}", $item->book_id);
 
         return back()->with('success', __('Eksemplar dihapus.'));
+    }
+
+    public function restore(BookItem $item): RedirectResponse
+    {
+        // Eksemplar milik buku yang terhapus ikut kembali saat bukunya dipulihkan
+        if ($item->book->trashed()) {
+            return back()->with('error', __('Pulihkan bukunya dulu.'));
+        }
+
+        $item->restore();
+        ActivityLog::record('restore_item', "Memulihkan eksemplar {$item->code}", $item->book_id);
+
+        return back()->with('success', __('Eksemplar dipulihkan.'));
     }
 
     public function show(BookItem $item): View

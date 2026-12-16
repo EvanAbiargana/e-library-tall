@@ -17,6 +17,14 @@
                 <option value="petugas">{{ __('Petugas') }}</option>
                 <option value="user">{{ __('User') }}</option>
             </select>
+
+            <label for="trashed-filter" class="ml-4 text-sm">{{ __('Tampilkan') }}:</label>
+            <select id="trashed-filter"
+                    class="rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800"
+                    onchange="window.LaravelDataTables['users-table'].ajax.reload()">
+                <option value="">{{ __('User aktif') }}</option>
+                <option value="1">{{ __('User terhapus') }}</option>
+            </select>
         </div>
 
         <flux:card>
