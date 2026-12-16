@@ -89,4 +89,24 @@
         <flux:input name="location" :value="old('location')" label="{{ __('Lokasi / rak') }}" class="w-48" />
         <flux:button type="submit">{{ __('Tambah') }}</flux:button>
     </form>
+
+    @if (($trashedItems ?? collect())->isNotEmpty())
+        <div class="mt-6 border-t border-zinc-200 pt-4 dark:border-zinc-700">
+            <flux:heading size="sm">{{ __('Eksemplar terhapus') }}</flux:heading>
+            <flux:text size="sm">{{ __('Riwayatnya tetap tersimpan dan eksemplar bisa dipulihkan.') }}</flux:text>
+
+            <ul class="mt-2 space-y-2 text-sm">
+                @foreach ($trashedItems as $trashed)
+                    <li class="flex items-center justify-between gap-3">
+                        <a href="{{ route('admin.items.show', $trashed) }}" class="font-mono underline">{{ $trashed->code }}</a>
+                        <form method="POST" action="{{ route('admin.items.restore', $trashed) }}">
+                            @csrf
+                            @method('PATCH')
+                            <flux:button type="submit" size="sm">{{ __('Pulihkan') }}</flux:button>
+                        </form>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 </flux:card>

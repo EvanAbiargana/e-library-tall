@@ -15,6 +15,9 @@ class Category extends Model
 
     protected $fillable = ['name', 'slug'];
 
+    /**
+     * @return HasMany<Book, $this>
+     */
     public function books(): HasMany
     {
         return $this->hasMany(Book::class);
@@ -22,6 +25,7 @@ class Category extends Model
 
     public function loans(): HasManyThrough
     {
-        return $this->hasManyThrough(Loan::class, Book::class);
+        // Buku yang sudah dihapus tetap dihitung, karena riwayat peminjamannya masih ada
+        return $this->hasManyThrough(Loan::class, Book::class)->withTrashedParents();
     }
 }

@@ -15,11 +15,31 @@ class BookBatch extends Model
     /** @use HasFactory<BookBatchFactory> */
     use HasFactory;
 
-    protected $fillable = ['code', 'purchased_at', 'notes'];
+    protected $fillable = ['code', 'purchased_at', 'supplier', 'unit_price', 'notes'];
 
     protected function casts(): array
     {
-        return ['purchased_at' => 'date'];
+        return ['purchased_at' => 'date', 'unit_price' => 'integer'];
+    }
+
+    /**
+     * Total biaya batch: harga per eksemplar x jumlah eksemplar. Null kalau harganya belum diisi.
+     * Memakai items_count kalau sudah dimuat (withCount), supaya tidak menghitung ulang.
+     */
+    public function totalPrice(): ?int
+    {
+        if ($this->unit_price === null) {
+            return null;
+        }
+
+        $count = $this->getAttribute('items_count') ?? $this->items()->count();
+
+        return $this->unit_price * (int) $count;
+    }
+
+    public static function formatRupiah(?int $amount): string
+    {
+        return $amount === null ? '—' : 'Rp '.number_format($amount, 0, ',', '.');
     }
 
     /**

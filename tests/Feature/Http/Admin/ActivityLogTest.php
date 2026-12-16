@@ -38,11 +38,12 @@ test('ActivityLog::record stores the acting user and description', function () {
     ]);
 });
 
-test('deleting a user keeps their logs but clears user_id', function () {
+test('deleting a user keeps their logs and still shows who it was', function () {
     $user = User::factory()->create();
     $log = ActivityLog::create(['user_id' => $user->id, 'activity' => 'login']);
 
     $user->delete();
 
-    $this->assertDatabaseHas('activity_logs', ['id' => $log->id, 'user_id' => null]);
+    $this->assertDatabaseHas('activity_logs', ['id' => $log->id, 'user_id' => $user->id]);
+    expect($log->fresh()->user->is($user))->toBeTrue();
 });

@@ -2,6 +2,7 @@
 
 use App\Models\ActivityLog;
 use App\Models\Book;
+use App\Models\BookItem;
 use App\Models\Loan;
 use App\Models\User;
 use App\Support\MemberActivity;
@@ -22,6 +23,41 @@ function memberLoan(User $member, string $requestedAt, string $status = 'pending
         'user_id' => $member->id,
         'status' => $status,
         'requested_at' => $requestedAt,
+    ]);
+}
+
+/**
+ * Peminjaman sungguhan: disetujui dan (tanpa eksemplar, seperti buku digital) langsung dihitung
+ * sejak disetujui. Untuk buku fisik pakai memberHandover().
+ */
+function memberBorrow(User $member, string $at, string $status = 'aktif'): Loan
+{
+    return Loan::factory()->create([
+        'user_id' => $member->id,
+        'status' => $status,
+        'requested_at' => $at,
+        'approved_at' => $at,
+        'duration_days' => 7,
+        'expires_at' => CarbonImmutable::parse($at)->addDays(7),
+    ]);
+}
+
+/**
+ * Buku fisik: pengajuan disetujui pada $approvedAt, buku diserahkan pada $handedOverAt
+ * (null berarti baru disiapkan dan belum diambil).
+ */
+function memberHandover(User $member, string $approvedAt, ?string $handedOverAt, string $status = 'aktif'): Loan
+{
+    $item = BookItem::factory()->create();
+
+    return Loan::factory()->forItem($item)->create([
+        'user_id' => $member->id,
+        'status' => $status,
+        'requested_at' => $approvedAt,
+        'approved_at' => $approvedAt,
+        'handed_over_at' => $handedOverAt,
+        'duration_days' => 7,
+        'expires_at' => CarbonImmutable::parse($handedOverAt ?? $approvedAt)->addDays(7),
     ]);
 }
 
@@ -57,8 +93,8 @@ test('membership separates borrowers, non-borrowers and members who never borrow
     $earlier = User::factory()->create();
     $never = User::factory()->create();
 
-    memberLoan($active, '2026-03-02 10:00:00');
-    memberLoan($earlier, '2026-01-10 10:00:00'); // pernah, tapi bukan di periode ini
+    memberBorrow($active, '2026-03-02 10:00:00');
+    memberBorrow($earlier, '2026-01-10 10:00:00'); // pernah, tapi bukan di periode ini
 
     $membership = memberPeriod()->membership();
 
@@ -68,31 +104,35 @@ test('membership separates borrowers, non-borrowers and members who never borrow
         ->and($membership['never_borrowed'])->toBe(1);
 });
 
-test('topBorrowers() ranks members by requests and counts approvals', function () {
+test('topBorrowers() ranks members by real loans and also counts requests', function () {
     $busy = User::factory()->create(['name' => 'Anggota Rajin']);
     $quiet = User::factory()->create(['name' => 'Anggota Tenang']);
+    $onlyRequests = User::factory()->create(['name' => 'Anggota Hanya Mengajukan']);
     $outside = User::factory()->create(['name' => 'Anggota Lama']);
 
-    memberLoan($busy, '2026-03-02 10:00:00', 'aktif');
-    memberLoan($busy, '2026-03-03 10:00:00', 'kadaluarsa');
+    memberBorrow($busy, '2026-03-02 10:00:00', 'aktif');
+    memberBorrow($busy, '2026-03-03 10:00:00', 'kadaluarsa');
     memberLoan($busy, '2026-03-04 10:00:00', 'ditolak');
-    memberLoan($quiet, '2026-03-05 10:00:00', 'pending');
-    memberLoan($outside, '2026-02-01 10:00:00', 'aktif');
+    memberBorrow($quiet, '2026-03-05 10:00:00');
+    memberLoan($onlyRequests, '2026-03-05 10:00:00', 'pending');
+    memberLoan($onlyRequests, '2026-03-06 10:00:00', 'ditolak');
+    memberBorrow($outside, '2026-02-01 10:00:00');
 
     $top = memberPeriod()->topBorrowers();
 
+    // Yang hanya mengajukan (pending/ditolak) tidak muncul, walau pengajuannya terbanyak kedua
     expect($top->pluck('name')->all())->toBe(['Anggota Rajin', 'Anggota Tenang'])
+        ->and($top->first()->borrowed_count)->toBe(2)
         ->and($top->first()->requests_count)->toBe(3)
-        ->and($top->first()->approved_count)->toBe(2)
-        ->and($top->last()->approved_count)->toBe(0);
+        ->and($top->last()->borrowed_count)->toBe(1);
 });
 
 test('topBorrowers() leaves out staff and respects the limit', function () {
     $petugas = User::factory()->petugas()->create();
-    memberLoan($petugas, '2026-03-02 10:00:00');
+    memberBorrow($petugas, '2026-03-02 10:00:00');
 
     foreach (['A', 'B', 'C'] as $letter) {
-        memberLoan(User::factory()->create(['name' => "Anggota {$letter}"]), '2026-03-03 10:00:00');
+        memberBorrow(User::factory()->create(['name' => "Anggota {$letter}"]), '2026-03-03 10:00:00');
     }
 
     $top = memberPeriod()->topBorrowers(2);
@@ -100,17 +140,19 @@ test('topBorrowers() leaves out staff and respects the limit', function () {
     expect($top->pluck('name')->all())->toBe(['Anggota A', 'Anggota B']);
 });
 
-test('neverBorrowed() lists members without any loan, newest first', function () {
+test('neverBorrowed() lists members without any real loan, newest first', function () {
     $older = User::factory()->create(['name' => 'Lebih Lama', 'created_at' => '2026-01-01 10:00:00']);
     $newer = User::factory()->create(['name' => 'Lebih Baru', 'created_at' => '2026-02-01 10:00:00']);
     $borrower = User::factory()->create();
-    memberLoan($borrower, '2025-06-01 10:00:00'); // lama sebelum periode, tetap dianggap pernah
+    memberBorrow($borrower, '2025-06-01 10:00:00'); // lama sebelum periode, tetap dianggap pernah
+    $rejected = User::factory()->create(['name' => 'Ditolak Terus', 'created_at' => '2026-01-15 10:00:00']);
+    memberLoan($rejected, '2026-02-10 10:00:00', 'ditolak'); // hanya mengajukan, belum pernah meminjam
     User::factory()->create(['is_active' => false]);
     User::factory()->petugas()->create();
 
     $never = memberPeriod()->neverBorrowed();
 
-    expect($never->pluck('name')->all())->toBe(['Lebih Baru', 'Lebih Lama'])
+    expect($never->pluck('name')->all())->toBe(['Lebih Baru', 'Ditolak Terus', 'Lebih Lama'])
         ->and($never->pluck('id')->contains($borrower->id))->toBeFalse();
 });
 
@@ -243,7 +285,7 @@ test('membership counts all accounts, deactivated members and members engaged in
     User::factory()->create(['is_active' => false]);
     User::factory()->petugas()->create();
 
-    memberLoan($borrower, '2026-03-02 10:00:00');
+    memberBorrow($borrower, '2026-03-02 10:00:00');
     memberLog('login', $loginOnly, '2026-03-03 08:00:00');
     memberLog('login', $borrower, '2026-03-04 08:00:00');
 
@@ -261,26 +303,80 @@ test('member history shows the last borrow date and a frequency label', function
     User::factory()->create(['name' => 'Baru']);
 
     foreach (['2026-03-01 09:00:00', '2026-03-05 09:00:00', '2026-03-09 09:00:00'] as $at) {
-        memberLoan($regular, $at);
+        memberBorrow($regular, $at);
     }
-    memberLoan($occasional, '2026-03-04 09:00:00');
-    memberLoan($idle, '2026-01-10 09:00:00');
+    memberBorrow($occasional, '2026-03-04 09:00:00');
+    memberBorrow($idle, '2026-01-10 09:00:00');
 
     $period = memberPeriod();
     $rows = $period->memberHistory();
     $byName = $rows->keyBy(fn (array $row) => $row['user']->name);
 
     expect($byName['Rutin']['frequency'])->toBe('regular')
-        ->and($byName['Rutin']['requests'])->toBe(3)
-        ->and($byName['Rutin']['last_request_at']?->toDateTimeString())->toBe('2026-03-09 09:00:00')
+        ->and($byName['Rutin']['borrowed'])->toBe(3)
+        ->and($byName['Rutin']['last_borrowed_at']?->toDateTimeString())->toBe('2026-03-09 09:00:00')
         ->and($byName['Jarang']['frequency'])->toBe('occasional')
         ->and($byName['Diam']['frequency'])->toBe('idle')
-        ->and($byName['Diam']['requests'])->toBe(0)
+        ->and($byName['Diam']['borrowed'])->toBe(0)
         ->and($byName['Diam']['total'])->toBe(1)
         ->and($byName['Baru']['frequency'])->toBe('never')
-        ->and($byName['Baru']['last_request_at'])->toBeNull();
+        ->and($byName['Baru']['last_borrowed_at'])->toBeNull();
 
     // Yang paling lama tidak meminjam dulu, yang belum pernah meminjam paling akhir
     expect($rows->map(fn (array $row) => $row['user']->name)->all())->toBe(['Diam', 'Jarang', 'Rutin', 'Baru'])
         ->and($period->frequencyCounts($rows))->toBe(['regular' => 1, 'occasional' => 1, 'idle' => 1, 'never' => 1]);
+});
+
+// ---------- Peminjaman sungguhan, bukan pengajuan ----------
+
+test('member history ignores requests that were never borrowed', function () {
+    $member = User::factory()->create(['name' => 'Hanya Mengajukan']);
+
+    memberLoan($member, '2026-03-02 10:00:00', 'pending');
+    memberLoan($member, '2026-03-03 10:00:00', 'ditolak');
+    memberLoan($member, '2026-03-04 10:00:00', 'dibatalkan');
+
+    $row = memberPeriod()->memberHistory()->first();
+
+    expect($row['borrowed'])->toBe(0)
+        ->and($row['total'])->toBe(0)
+        ->and($row['last_borrowed_at'])->toBeNull()
+        ->and($row['frequency'])->toBe('never');
+});
+
+test('a physical book counts only after it is handed over, using the handover date', function () {
+    $waiting = User::factory()->create(['name' => 'Belum Diambil']);
+    $taken = User::factory()->create(['name' => 'Sudah Diambil']);
+
+    memberHandover($waiting, '2026-03-02 10:00:00', null); // disiapkan, belum diambil
+    memberHandover($taken, '2026-02-28 10:00:00', '2026-03-03 09:30:00'); // disetujui Februari, diambil Maret
+
+    $rows = memberPeriod()->memberHistory()->keyBy(fn (array $row) => $row['user']->name);
+
+    expect($rows['Belum Diambil']['borrowed'])->toBe(0)
+        ->and($rows['Belum Diambil']['last_borrowed_at'])->toBeNull()
+        ->and($rows['Sudah Diambil']['borrowed'])->toBe(1)
+        ->and($rows['Sudah Diambil']['last_borrowed_at']?->toDateTimeString())->toBe('2026-03-03 09:30:00');
+});
+
+test('a reserved book that was never picked up and expired does not count', function () {
+    $member = User::factory()->create();
+
+    memberHandover($member, '2026-03-02 10:00:00', null, 'kadaluarsa');
+
+    $membership = memberPeriod()->membership();
+
+    expect($membership['borrowers'])->toBe(0)
+        ->and($membership['never_borrowed'])->toBe(1);
+});
+
+test('a returned physical book still counts as a real loan', function () {
+    $member = User::factory()->create();
+
+    memberHandover($member, '2026-03-02 10:00:00', '2026-03-03 10:00:00', 'kadaluarsa');
+
+    $membership = memberPeriod()->membership();
+
+    expect($membership['borrowers'])->toBe(1)
+        ->and($membership['never_borrowed'])->toBe(0);
 });

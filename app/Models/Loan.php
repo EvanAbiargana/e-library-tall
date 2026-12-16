@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Database\Factories\LoanFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -23,6 +24,12 @@ class Loan extends Model
 
     public const STATUSES = ['pending', 'aktif', 'kadaluarsa', 'ditolak', 'dibatalkan'];
 
+    /**
+     * Ekspresi SQL untuk tanggal peminjaman sungguhan: saat buku fisik diserahkan,
+     * atau saat buku digital disetujui (buku digital tidak punya serah terima).
+     */
+    public const BORROWED_AT = 'COALESCE(loans.handed_over_at, loans.approved_at)';
+
     protected $fillable = ['user_id', 'book_id', 'book_item_id', 'status', 'duration_days', 'approved_by', 'requested_at', 'approved_at', 'expires_at', 'handed_over_at', 'handed_over_by', 'returned_at', 'returned_by'];
 
     protected function casts(): array
@@ -41,7 +48,7 @@ class Loan extends Model
      */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     /**
@@ -49,7 +56,7 @@ class Loan extends Model
      */
     public function book(): BelongsTo
     {
-        return $this->belongsTo(Book::class);
+        return $this->belongsTo(Book::class)->withTrashed();
     }
 
     /**
@@ -57,12 +64,12 @@ class Loan extends Model
      */
     public function bookItem(): BelongsTo
     {
-        return $this->belongsTo(BookItem::class);
+        return $this->belongsTo(BookItem::class)->withTrashed();
     }
 
     public function approver(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'approved_by');
+        return $this->belongsTo(User::class, 'approved_by')->withTrashed();
     }
 
     /**
@@ -131,6 +138,33 @@ class Loan extends Model
         return $query->where('loans.status', 'aktif')
             ->whereNotNull('loans.handed_over_at')
             ->whereNull('loans.returned_at');
+    }
+
+    /**
+     * Peminjaman yang benar-benar terjadi, bukan sekadar pengajuan. Syaratnya disetujui
+     * (aktif atau kadaluarsa) dan, untuk buku fisik, sudah diserahkan ke anggota.
+     * Pengajuan yang ditolak, dibatalkan, masih menunggu, atau disiapkan tetapi tidak
+     * pernah diambil tidak dihitung. Buku tanpa eksemplar (digital) dihitung sejak disetujui.
+     *
+     * @param  Builder<Loan>  $query
+     * @return Builder<Loan>
+     */
+    public function scopeFulfilled(Builder $query): Builder
+    {
+        return $query->whereIn('loans.status', ['aktif', 'kadaluarsa'])
+            ->where(fn (Builder $loan) => $loan->whereNull('loans.book_item_id')
+                ->orWhereNotNull('loans.handed_over_at'));
+    }
+
+    /**
+     * Peminjaman sungguhan yang terjadi di antara dua waktu (lihat BORROWED_AT).
+     *
+     * @param  Builder<Loan>  $query
+     * @return Builder<Loan>
+     */
+    public function scopeFulfilledBetween(Builder $query, CarbonInterface $from, CarbonInterface $to): Builder
+    {
+        return $query->fulfilled()->whereRaw(self::BORROWED_AT.' BETWEEN ? AND ?', [$from, $to]);
     }
 
     public static function expireOverdue(): int

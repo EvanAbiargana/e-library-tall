@@ -6,6 +6,7 @@ use App\DataTables\UsersDataTable;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -120,6 +121,16 @@ class UserController extends Controller
         Log::info('user.deleted', ['user_id' => $user->id, 'by' => auth()->id()]);
 
         return back()->with('success', __('User dihapus.'));
+    }
+
+    public function restore(User $user): RedirectResponse
+    {
+        DB::transaction(function () use ($user) {
+            $user->restore();
+            ActivityLog::record('restore_user', "Memulihkan user {$user->name} ({$user->role})");
+        });
+
+        return back()->with('success', __('User dipulihkan.'));
     }
 
     public function toggle(User $user)

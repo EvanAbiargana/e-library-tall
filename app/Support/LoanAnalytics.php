@@ -40,7 +40,7 @@ class LoanAnalytics
     }
 
     /**
-     * @return array{total: int, pending: int, approved: int, rejected: int, cancelled: int, approval_rate: float|null, borrowers: int, by_status: array<string, int>}
+     * @return array{total: int, pending: int, approved: int, rejected: int, cancelled: int, approval_rate: float|null, borrowers: int, borrowed: int, by_status: array<string, int>}
      */
     public function summary(): array
     {
@@ -66,6 +66,8 @@ class LoanAnalytics
             // Hanya pengajuan yang sudah diputuskan petugas (disetujui atau ditolak)
             'approval_rate' => $decided > 0 ? round($approved / $decided * 100, 1) : null,
             'borrowers' => $this->loans()->distinct()->count('user_id'),
+            // Peminjaman sungguhan pada rentang ini (tanggal serah terima), bukan pengajuan
+            'borrowed' => Loan::fulfilledBetween($this->from, $this->to)->count(),
             'by_status' => $byStatus,
         ];
     }
@@ -111,7 +113,8 @@ class LoanAnalytics
      */
     public function popularBooks(int $limit = 10): Collection
     {
-        return Book::query()
+        // withTrashed: buku yang sudah dihapus tetap muncul, karena peminjamannya benar-benar terjadi
+        return Book::withTrashed()
             ->with('category:id,name')
             ->whereHas('loans', fn (Builder $loans) => $this->within($loans))
             ->withCount([
@@ -250,6 +253,46 @@ class LoanAnalytics
             'on_loan' => $onLoan,
             'in_use_rate' => $usable > 0 ? round($onLoan / $usable * 100, 1) : null,
             'period_utilization' => $capacity > 0 ? round(min(100, $usedSeconds / $capacity * 100), 1) : null,
+        ];
+    }
+
+    /**
+     * Ringkasan kondisi dan status semua eksemplar saat ini (bukan per periode). Eksemplar yang
+     * sudah dihapus tidak dihitung. Persentase dihitung dari seluruh eksemplar; null kalau belum ada eksemplar.
+     * "attention" adalah eksemplar yang rusak ringan atau rusak berat.
+     *
+     * @return array{total: int, conditions: array<string, array{count: int, percent: float|null}>, statuses: array<string, array{count: int, percent: float|null}>, attention: int}
+     */
+    public function itemConditions(): array
+    {
+        $total = BookItem::count();
+
+        // select() memakai tanda kutip kolom otomatis; "condition" adalah kata khusus di MySQL
+        $byCondition = BookItem::query()->select('condition')->selectRaw('COUNT(*) as total')
+            ->groupBy('condition')->pluck('total', 'condition');
+        $byStatus = BookItem::query()->select('status')->selectRaw('COUNT(*) as total')
+            ->groupBy('status')->pluck('total', 'status');
+
+        $share = fn (int $count): array => [
+            'count' => $count,
+            'percent' => $total > 0 ? round($count / $total * 100, 1) : null,
+        ];
+
+        $conditions = [];
+        foreach (BookItem::CONDITIONS as $condition) {
+            $conditions[$condition] = $share((int) ($byCondition[$condition] ?? 0));
+        }
+
+        $statuses = [];
+        foreach (BookItem::STATUSES as $status) {
+            $statuses[$status] = $share((int) ($byStatus[$status] ?? 0));
+        }
+
+        return [
+            'total' => $total,
+            'conditions' => $conditions,
+            'statuses' => $statuses,
+            'attention' => $conditions['rusak_ringan']['count'] + $conditions['rusak_berat']['count'],
         ];
     }
 

@@ -27,7 +27,7 @@ test('petugas gets an excel file without the admin-only sheets', function () {
 
     Excel::assertDownloaded(
         'analitik-peminjaman-'.now()->format('Ymd-His').'.xlsx',
-        fn (AnalyticsExport $export) => count($export->sheets()) === 13,
+        fn (AnalyticsExport $export) => count($export->sheets()) === 14,
     );
 });
 
@@ -39,7 +39,7 @@ test('admin gets three more sheets: logins and reading', function () {
 
     Excel::assertDownloaded(
         'analitik-peminjaman-'.now()->format('Ymd-His').'.xlsx',
-        fn (AnalyticsExport $export) => count($export->sheets()) === 16,
+        fn (AnalyticsExport $export) => count($export->sheets()) === 17,
     );
 });
 

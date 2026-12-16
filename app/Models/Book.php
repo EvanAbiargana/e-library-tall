@@ -8,20 +8,42 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
+ * @property Carbon|null $deleted_at
  * @property-read int|null $usable_items_count  diisi oleh scope withStock()
  * @property-read int|null $free_items_count    diisi oleh scope withStock()
  */
 class Book extends Model
 {
     /** @use HasFactory<BookFactory> */
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     public const TYPES = ['fisik', 'digital', 'keduanya'];
 
     protected $fillable = ['category_id', 'title', 'author', 'isbn', 'type', 'publisher', 'year', 'description', 'cover', 'file_path', 'file_type'];
+
+    protected static function booted(): void
+    {
+        // Buku yang dihapus membawa eksemplarnya (ikut ditandai terhapus), supaya stok dan
+        // analitik tidak menghitung eksemplar buku yang sudah tidak ada di katalog.
+        static::deleted(function (Book $book) {
+            if (! $book->isForceDeleting()) {
+                $book->items()->delete();
+            }
+        });
+
+        // Saat dipulihkan, hanya eksemplar yang ikut terhapus bersama buku ini yang kembali.
+        // Eksemplar yang dihapus sendiri sebelumnya (waktunya lebih awal) tetap terhapus.
+        static::restoring(function (Book $book) {
+            if ($book->deleted_at !== null) {
+                $book->items()->onlyTrashed()->where('deleted_at', '>=', $book->deleted_at)->restore();
+            }
+        });
+    }
 
     public function category(): BelongsTo
     {
@@ -50,7 +72,8 @@ class Book extends Model
      */
     public function addItems(int $count, ?BookBatch $batch = null, ?string $location = null): Collection
     {
-        $number = (int) $this->items()->pluck('code')
+        // Eksemplar yang sudah terhapus tetap dihitung: kodenya tidak boleh dipakai ulang
+        $number = (int) $this->items()->withTrashed()->pluck('code')
             ->map(fn (string $code) => (int) substr($code, (int) strrpos($code, '-') + 1))
             ->max();
 
@@ -60,7 +83,7 @@ class Book extends Model
             do {
                 $number++;
                 $code = sprintf('BK-%05d-%02d', $this->id, $number);
-            } while (BookItem::where('code', $code)->exists());
+            } while (BookItem::withTrashed()->where('code', $code)->exists());
 
             $created->push($this->items()->create(['code' => $code, 'batch_id' => $batch?->id, 'location' => $location]));
         }
