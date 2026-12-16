@@ -14,11 +14,11 @@ function sectionsFor(bool $admin): array
 }
 
 test('petugas gets no login and reading sections', function () {
-    expect(sectionsFor(false))->toHaveCount(12);
+    expect(sectionsFor(false))->toHaveCount(13);
 });
 
 test('admin also gets the login and reading sections', function () {
-    expect(sectionsFor(true))->toHaveCount(15);
+    expect(sectionsFor(true))->toHaveCount(16);
 });
 
 test('every row has as many cells as there are headings', function () {

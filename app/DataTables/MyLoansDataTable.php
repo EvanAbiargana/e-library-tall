@@ -16,7 +16,7 @@ class MyLoansDataTable extends DataTable
     {
         return (new EloquentDataTable($query))
             ->addIndexColumn()
-            ->editColumn('status', fn (Loan $l) => view('manage.loans._status', ['status' => $l->status])->render())
+            ->editColumn('status', fn (Loan $l) => view('manage.loans._status', ['status' => $l->status])->render().view('manage.loans._stage', ['loan' => $l])->render())
             ->editColumn('duration_days', fn (Loan $l) => $l->duration_days ? $l->duration_days.' hari' : '—')
             ->editColumn('requested_at', fn (Loan $l) => $l->requested_at?->translatedFormat('d M Y, H:i') ?? '—')
             ->editColumn('expires_at', fn (Loan $l) => $l->expires_at?->translatedFormat('d M Y, H:i') ?? '—')
@@ -29,7 +29,7 @@ class MyLoansDataTable extends DataTable
     {
         return $model->newQuery()
             ->where('loans.user_id', auth()->id())
-            ->with('book:id,title')
+            ->with('book:id,title,type')
             ->select('loans.*')
             ->when(request('status'), fn ($q, $status) => $q->where('loans.status', $status));
     }

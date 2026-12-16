@@ -81,6 +81,9 @@ class LoanSeeder extends Seeder
                 ->for($book)
                 ->state(['requested_at' => $requestedAt]);
 
+            // Buku fisik yang sudah lewat sehari sejak disetujui dianggap sudah diambil anggota
+            $handedOver = $status === 'aktif' && $daysAgo >= 2;
+
             $factory = match ($status) {
                 'aktif' => $factory->approved($approvedAt, $duration, $petugas)->forItem($book->claimFreeItem()),
                 'kadaluarsa' => $factory->approved($approvedAt, $duration, $petugas, 'kadaluarsa')
@@ -89,6 +92,17 @@ class LoanSeeder extends Seeder
                 'dibatalkan' => $factory->cancelled(),
                 default => $factory,
             };
+
+            if ($handedOver) {
+                $factory = $factory->handedOver($approvedAt->copy()->addHour(), $petugas);
+            }
+
+            // Yang sudah berakhir dianggap dikembalikan: tepat waktu untuk yang lama, terlambat 2 hari untuk yang baru
+            if ($status === 'kadaluarsa') {
+                $dueAt = $approvedAt->copy()->addDays($duration);
+                $returnedAt = $daysAgo >= 20 ? $dueAt : $dueAt->copy()->addDays(2)->min(now());
+                $factory = $factory->returned($returnedAt, $petugas);
+            }
 
             $factory->create();
         }

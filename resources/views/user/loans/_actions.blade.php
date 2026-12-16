@@ -1,5 +1,5 @@
 <div class="flex items-center justify-end gap-1 whitespace-nowrap">
-    @if ($loan->isReadable())
+    @if ($loan->isReadable() && $loan->book->hasDigital())
         <flux:button size="xs" variant="primary" icon="book-open" :href="route('read.show', $loan)">{{ __('Baca') }}</flux:button>
     @endif
 

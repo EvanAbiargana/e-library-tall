@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\Book;
 use App\Models\BookBatch;
 use App\Models\BookItem;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -15,15 +16,20 @@ class BookItemController extends Controller
 {
     public function store(Request $request, Book $book): RedirectResponse
     {
+        if (! $book->hasPhysical()) {
+            return back()->with('error', __('Buku digital tidak memakai eksemplar fisik.'));
+        }
+
         $data = $request->validate([
             'count' => ['required', 'integer', 'min:1', 'max:50'],
             'batch_id' => ['nullable', 'exists:book_batches,id'],
+            'location' => ['nullable', 'string', 'max:100'],
         ]);
         $count = (int) $data['count'];
 
         $batchId = (int) ($data['batch_id'] ?? 0);
 
-        $book->addItems($count, $batchId > 0 ? BookBatch::find($batchId) : null);
+        $book->addItems($count, $batchId > 0 ? BookBatch::find($batchId) : null, $data['location'] ?? null);
         ActivityLog::record('create_item', "Menambahkan {$count} eksemplar: {$book->title}");
 
         return back()->with('success', __(':count eksemplar ditambahkan.', ['count' => $count]));
@@ -35,10 +41,11 @@ class BookItemController extends Controller
             'status' => ['required', Rule::in(BookItem::STATUSES)],
             'condition' => ['required', Rule::in(BookItem::CONDITIONS)],
             'batch_id' => ['nullable', 'exists:book_batches,id'],
+            'location' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $item->update($data);
+        $item->applyChanges($data);
         ActivityLog::record('update_item', "Mengubah eksemplar {$item->code} ({$item->status}, kondisi {$item->condition})");
 
         return back()->with('success', __('Eksemplar diperbarui.'));
@@ -55,5 +62,17 @@ class BookItemController extends Controller
         ActivityLog::record('delete_item', "Menghapus eksemplar {$code}");
 
         return back()->with('success', __('Eksemplar dihapus.'));
+    }
+
+    public function show(BookItem $item): View
+    {
+        $item->load([
+            'book:id,title,author',
+            'batch:id,code',
+            'logs' => fn ($logs) => $logs->latest('id')->with(['user:id,name', 'loan.user:id,name']),
+            'loans' => fn ($loans) => $loans->latest('id')->with('user:id,name'),
+        ]);
+
+        return view('admin.items.show', ['item' => $item]);
     }
 }

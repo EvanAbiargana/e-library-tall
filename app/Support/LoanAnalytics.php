@@ -260,7 +260,9 @@ class LoanAnalytics
      */
     public function waitingForStock(int $limit = 10): Collection
     {
+        // Buku digital murni tidak pernah kehabisan stok
         return Book::query()
+            ->where('type', '!=', 'digital')
             ->withStock()
             ->withCount(['loans as pending_count' => fn (Builder $loans) => $loans->where('status', 'pending')])
             ->whereHas('loans', fn (Builder $loans) => $loans->where('status', 'pending'))

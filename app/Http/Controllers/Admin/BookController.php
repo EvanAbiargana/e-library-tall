@@ -8,11 +8,13 @@ use App\Models\ActivityLog;
 use App\Models\Book;
 use App\Models\BookBatch;
 use App\Models\Category;
+use App\Rules\Isbn;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Throwable;
 
 class BookController extends Controller
@@ -34,9 +36,13 @@ class BookController extends Controller
 
     public function store(Request $request)
     {
-        $validated = $request->validate($this->rules(creating: true));
+        $this->normalizeIsbn($request);
+
+        $validated = $request->validate($this->rules($request));
         $data = Arr::except($validated, ['cover', 'file', 'copies', 'batch_id']);
-        $copies = (int) ($validated['copies'] ?? 1);
+        $data['type'] = $validated['type'] ?? 'keduanya';
+        // Buku digital murni tidak punya eksemplar fisik
+        $copies = $data['type'] === 'digital' ? 0 : (int) ($validated['copies'] ?? 1);
         $batchId = (int) ($validated['batch_id'] ?? 0);
         $batch = $batchId > 0 ? BookBatch::find($batchId) : null;
 
@@ -44,15 +50,18 @@ class BookController extends Controller
 
         try {
             $coverPath = $request->file('cover')->store('covers', 'public');
-            $filePath = $request->file('file')->store('books', 'local');
+            $filePath = $request->file('file')?->store('books', 'local');
 
             DB::transaction(function () use ($data, $request, $coverPath, $filePath, $copies, $batch) {
                 $book = Book::create($data + [
                     'cover' => $coverPath,
                     'file_path' => $filePath,
-                    'file_type' => strtolower($request->file('file')->getClientOriginalExtension()),
+                    'file_type' => $filePath ? strtolower($request->file('file')->getClientOriginalExtension()) : null,
                 ]);
-                $book->addItems($copies, $batch);
+
+                if ($copies > 0) {
+                    $book->addItems($copies, $batch);
+                }
                 ActivityLog::record('create_book', "Menambahkan buku: {$book->title} ({$copies} eksemplar)");
             });
         } catch (Throwable $e) {
@@ -88,7 +97,9 @@ class BookController extends Controller
 
     public function update(Request $request, Book $book)
     {
-        $validated = $request->validate($this->rules(creating: false));
+        $this->normalizeIsbn($request);
+
+        $validated = $request->validate($this->rules($request, $book->type, filled($book->file_path), $book->id));
         $data = Arr::except($validated, ['cover', 'file']);
 
         $newCover = $newFile = $oldCover = $oldFile = null;
@@ -170,18 +181,44 @@ class BookController extends Controller
         return back()->with('success', __('Buku dihapus.'));
     }
 
-    private function rules(bool $creating): array
+    /**
+     * Buang tanda hubung dan spasi dari ISBN sebelum divalidasi dan disimpan.
+     */
+    private function normalizeIsbn(Request $request): void
     {
+        if ($request->has('isbn')) {
+            $request->merge(['isbn' => Isbn::normalize($request->input('isbn'))]);
+        }
+    }
+
+    /**
+     * Saat menambah buku, cukup kirim $request. Saat mengubah buku, kirim jenis dan status file
+     * buku yang sekarang serta id-nya (supaya ISBN buku itu sendiri tidak dianggap kembar).
+     */
+    private function rules(Request $request, string $currentType = 'keduanya', bool $hasFile = false, ?int $ignoreId = null): array
+    {
+        $creating = $ignoreId === null;
+        $type = $request->input('type', $currentType);
+
+        // Buku fisik tidak punya file. Buku digital/keduanya wajib punya, kecuali file lama sudah ada.
+        $needsFile = $type !== 'fisik' && ! $hasFile;
+
         $rules = [
             'category_id' => ['required', 'exists:categories,id'],
             'title' => ['required', 'string', 'max:255'],
             'author' => ['required', 'string', 'max:255'],
+            'isbn' => ['nullable', new Isbn, Rule::unique('books', 'isbn')->ignore($ignoreId)],
+            'type' => ['sometimes', 'required', Rule::in(Book::TYPES)],
             'publisher' => ['nullable', 'string', 'max:255'],
             'year' => ['nullable', 'integer', 'digits:4', 'min:1900', 'max:'.date('Y')],
             'description' => ['nullable', 'string'],
             'cover' => [$creating ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-            'file' => [$creating ? 'required' : 'nullable', 'file', 'mimes:pdf,epub', 'max:20480'],
+            'file' => [$needsFile ? 'required' : 'nullable', 'file', 'mimes:pdf,epub', 'max:20480'],
         ];
+
+        if ($type === 'fisik') {
+            $rules['file'][] = 'prohibited';
+        }
 
         if ($creating) {
             $rules['copies'] = ['nullable', 'integer', 'min:1', 'max:50'];

@@ -14,7 +14,7 @@ class HomeController extends Controller
         $books = Book::with('category:id,name')
             ->withStock()
             ->when($request->search, fn ($q, $s) => $q->where(
-                fn ($w) => $w->where('title', 'like', "%{$s}%")->orWhere('author', 'like', "%{$s}%")
+                fn ($w) => $w->where('title', 'like', "%{$s}%")->orWhere('author', 'like', "%{$s}%")->orWhere('isbn', 'like', "%{$s}%")
             ))
             ->when($request->category_id, fn ($q, $id) => $q->where('category_id', $id))
             ->latest()

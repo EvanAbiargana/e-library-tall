@@ -17,6 +17,9 @@
                     </flux:sidebar.item>
                     @if (auth()->user()->isAdmin() || auth()->user()->isPetugas())
                         <flux:sidebar.item icon="banknotes" :href="route('manage.loans.index')" :current="request()->routeIs('manage.loans.*')">{{ __('Peminjaman') }}</flux:sidebar.item>
+                        <flux:sidebar.item icon="arrows-right-left" :href="route('manage.circulation.index')" :current="request()->routeIs('manage.circulation.*')">
+                            {{ __('Sirkulasi') }}
+                        </flux:sidebar.item>
                     @endif
                     @if (auth()->user()->isAdmin() || auth()->user()->isPetugas())
                         <flux:sidebar.item icon="chart-bar" :href="route('manage.analytics.index')" :current="request()->routeIs('manage.analytics.*')">

@@ -21,7 +21,7 @@ class LoansDataTable extends DataTable
         return (new EloquentDataTable($query))
             ->addColumn('checkbox', fn (Loan $l) => $l->status === 'pending'
                 ? '<input type="checkbox" class="row-check" value="'.(int) $l->id.'">' : '')
-            ->editColumn('status', fn (Loan $l) => view('manage.loans._status', ['status' => $l->status])->render())
+            ->editColumn('status', fn (Loan $l) => view('manage.loans._status', ['status' => $l->status])->render().view('manage.loans._stage', ['loan' => $l])->render())
             ->editColumn('requested_at', fn (Loan $l) => $l->requested_at?->translatedFormat('d M Y, H:i') ?? '—')
             ->editColumn('expires_at', fn (Loan $l) => $l->expires_at?->translatedFormat('d M Y, H:i') ?? '—')
             ->addColumn('action', fn (Loan $l) => view('manage.loans._actions', ['loan' => $l])->render())
