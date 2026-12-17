@@ -20,6 +20,12 @@
                         <flux:sidebar.item icon="arrows-right-left" :href="route('manage.circulation.index')" :current="request()->routeIs('manage.circulation.*')">
                             {{ __('Sirkulasi') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="clipboard-document-check" :href="route('manage.opname.index')" :current="request()->routeIs('manage.opname.*')">
+                            {{ __('Stock opname') }}
+                        </flux:sidebar.item>
+                        <flux:sidebar.item icon="currency-dollar" :href="route('manage.fines.index')" :current="request()->routeIs('manage.fines.*')">
+                            {{ __('Denda') }}
+                        </flux:sidebar.item>
                     @endif
                     @if (auth()->user()->isAdmin() || auth()->user()->isPetugas())
                         <flux:sidebar.item icon="chart-bar" :href="route('manage.analytics.index')" :current="request()->routeIs('manage.analytics.*')">
@@ -48,6 +54,10 @@
                         <flux:sidebar.item icon="book-open" :href="route('home')">{{ __('Katalog') }}</flux:sidebar.item>
                         <flux:sidebar.item icon="bookmark" :href="route('my-loans.index')" :current="request()->routeIs('my-loans.*', 'read.*')">
                             {{ __('Pinjaman Saya') }}
+                        </flux:sidebar.item>
+                        @php($unreadNotifications = auth()->user()->unreadNotifications()->count())
+                        <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')" :badge="$unreadNotifications ?: null" badge-color="amber">
+                            {{ __('Notifikasi') }}
                         </flux:sidebar.item>
                     @endif
                 </flux:sidebar.group>

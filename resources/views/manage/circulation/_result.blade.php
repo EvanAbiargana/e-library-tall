@@ -38,6 +38,12 @@
                     </flux:select>
                     <flux:button type="submit" variant="primary">{{ __('Terima pengembalian') }}</flux:button>
                 </form>
+
+                <form method="POST" action="{{ route('manage.circulation.lost', $loan) }}"
+                      onsubmit="return confirm(@js(__('Tandai eksemplar ini hilang? Anggota akan didenda biaya penggantian :amount.', ['amount' => \App\Models\BookBatch::formatRupiah(\App\Models\Loan::lostFine($item->load('batch')))])))">
+                    @csrf
+                    <flux:button type="submit" variant="danger" size="sm">{{ __('Tandai hilang') }}</flux:button>
+                </form>
             @else
                 <form method="POST" action="{{ route('manage.circulation.handover', $loan) }}" class="flex flex-col gap-2">
                     @csrf

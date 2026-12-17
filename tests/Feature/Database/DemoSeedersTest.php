@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Book;
+use App\Models\BookBatch;
 use App\Models\BookItem;
 use App\Models\Loan;
 use Database\Seeders\BookSeeder;
@@ -70,10 +71,32 @@ test('book seeder puts every sample copy in a purchase batch', function () {
     fakePicsum();
     $this->seed(BookSeeder::class);
 
+    $physical = Book::where('type', '!=', 'digital')->count();
+
     $this->assertDatabaseCount('book_batches', 2);
     expect(BookItem::whereNull('batch_id')->count())->toBe(0)
-        ->and(BookItem::where('condition', 'baik')->count())->toBe(Book::where('type', '!=', 'digital')->count())
-        ->and(BookItem::where('condition', 'baru')->count())->toBe(Book::where('type', '!=', 'digital')->count());
+        ->and(BookItem::where('condition', 'baru')->count())->toBe($physical)
+        ->and(BookItem::where('condition', 'baik')->count())->toBe($physical - count(BookSeeder::CONDITIONS))
+        ->and(BookItem::where('condition', 'rusak_ringan')->count())
+        ->toBe(collect(BookSeeder::CONDITIONS)->filter(fn ($c) => $c === 'rusak_ringan')->count())
+        ->and(BookItem::where('condition', 'rusak_berat')->count())
+        ->toBe(collect(BookSeeder::CONDITIONS)->filter(fn ($c) => $c === 'rusak_berat')->count())
+        ->and(BookItem::where('condition', 'rusak_berat')->where('status', '!=', 'rusak')->count())->toBe(0);
+});
+
+test('book seeder gives every batch a supplier and unit price so the total cost is filled', function () {
+    fakePicsum();
+    $this->seed(BookSeeder::class);
+
+    $batches = BookBatch::withCount('items')->get();
+
+    expect($batches)->toHaveCount(2);
+
+    foreach ($batches as $batch) {
+        expect($batch->supplier)->not->toBeNull()
+            ->and($batch->unit_price)->toBeGreaterThan(0)
+            ->and($batch->totalPrice())->toBe($batch->unit_price * $batch->items_count);
+    }
 });
 
 test('a failed cover download leaves the cover empty instead of crashing', function () {
@@ -88,7 +111,7 @@ test('loan seeder creates loans in every status', function () {
     fakePicsum();
     seedDemoData();
 
-    expect(Loan::count())->toBe(12);
+    expect(Loan::count())->toBe(15);
 
     foreach (['pending', 'aktif', 'ditolak', 'kadaluarsa', 'dibatalkan'] as $status) {
         expect(Loan::where('status', $status)->count())->toBeGreaterThan(0);
@@ -105,7 +128,8 @@ test('seeded loans follow the application rules', function () {
     $open->groupBy(fn (Loan $loan) => $loan->user_id.'-'.$loan->book_id)
         ->each(fn ($loans) => expect($loans->count())->toBe(1));
 
-    Loan::where('status', 'aktif')->get()->each(
+    // Buku fisik yang sudah diambil boleh lewat jatuh tempo selama belum dikembalikan
+    Loan::where('status', 'aktif')->whereNull('handed_over_at')->get()->each(
         fn (Loan $loan) => expect($loan->expires_at->isFuture())->toBeTrue()
     );
     Loan::where('status', 'kadaluarsa')->get()->each(
@@ -144,5 +168,36 @@ test('running the loan seeder twice does not duplicate loans', function () {
     seedDemoData();
     $this->seed(LoanSeeder::class);
 
-    expect(Loan::count())->toBe(12);
+    expect(Loan::count())->toBe(15);
+});
+
+test('loan seeder records fines on returned loans, some paid and some unpaid', function () {
+    fakePicsum();
+    seedDemoData();
+
+    $rate = (int) config('library.fine.late_per_day');
+    $fined = Loan::withFine()->get();
+
+    expect($fined)->toHaveCount(3)
+        ->and($fined->whereNotNull('fine_paid_at'))->toHaveCount(1)
+        ->and($fined->whereNull('fine_paid_at'))->toHaveCount(2)
+        ->and($fined->sum(fn (Loan $loan) => $loan->fine_late))->toBe(5 * $rate)
+        ->and($fined->max('fine_damage'))->toBe(Loan::damageFine('baik', 'rusak_berat'));
+
+    $fined->whereNotNull('fine_paid_at')->each(
+        fn (Loan $loan) => expect($loan->fine_paid_by)->not->toBeNull()
+    );
+    Loan::where('status', '!=', 'kadaluarsa')->get()->each(
+        fn (Loan $loan) => expect($loan->totalFine())->toBe(0)
+    );
+});
+
+test('loan seeder leaves one overdue and one almost due loan for the reminders', function () {
+    fakePicsum();
+    seedDemoData();
+
+    $held = Loan::where('status', 'aktif')->whereNotNull('handed_over_at')->whereNull('returned_at')->get();
+
+    expect($held->filter->isOverdue())->toHaveCount(1)
+        ->and($held->filter(fn (Loan $loan) => ! $loan->isOverdue() && $loan->expires_at->lte(now()->addDay())))->toHaveCount(1);
 });

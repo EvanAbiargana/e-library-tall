@@ -1,0 +1,22 @@
+<?php
+
+return [
+    /*
+    | Denda peminjaman buku fisik (rupiah).
+    | late_per_day  : denda per hari keterlambatan (dibulatkan ke atas).
+    | lost          : denda buku hilang kalau eksemplar tidak punya harga beli (batch). Kalau batch
+    |                 punya harga per eksemplar, harga itulah dendanya (biaya penggantian).
+    | damage        : denda menurut kondisi eksemplar saat dikembalikan. Yang dikenakan hanya
+    |                 selisih dari kondisi sebelum dipinjam, jadi kerusakan lama tidak didendakan.
+    */
+    'fine' => [
+        'late_per_day' => 1000,
+        'lost' => 100000,
+        'damage' => [
+            'baru' => 0,
+            'baik' => 0,
+            'rusak_ringan' => 5000,
+            'rusak_berat' => 25000,
+        ],
+    ],
+];

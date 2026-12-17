@@ -35,6 +35,14 @@ function insightApproved(int $minutes, string $status = 'aktif', array $attribut
     ], $attributes));
 }
 
+/** Eksemplar baru beserta bukunya, supaya peminjaman memakai eksemplar milik bukunya sendiri. */
+function insightItemAttributes(): array
+{
+    $item = BookItem::factory()->create();
+
+    return ['book_id' => $item->book_id, 'book_item_id' => $item->id];
+}
+
 // ---------- Pola ----------
 
 test('byCategory() ranks categories by requests and counts approvals', function () {
@@ -248,15 +256,13 @@ test('summary() counts real loans separately from approved requests', function (
     // Disetujui dan sudah diserahkan: peminjaman sungguhan
     insightLoan('2026-03-02 10:00:00', 'aktif', [
         'approved_at' => '2026-03-02 11:00:00', 'handed_over_at' => '2026-03-03 09:00:00',
-        'book_item_id' => BookItem::factory()->create()->id,
-    ]);
+    ] + insightItemAttributes());
     // Buku digital yang disetujui: langsung dihitung
     insightLoan('2026-03-04 10:00:00', 'aktif', ['approved_at' => '2026-03-04 10:30:00']);
     // Disetujui tetapi buku fisiknya belum diambil: disetujui, belum terlaksana
     insightLoan('2026-03-05 10:00:00', 'aktif', [
         'approved_at' => '2026-03-05 11:00:00',
-        'book_item_id' => BookItem::factory()->create()->id,
-    ]);
+    ] + insightItemAttributes());
     insightLoan('2026-03-06 10:00:00', 'ditolak');
 
     $summary = insightPeriod()->summary();

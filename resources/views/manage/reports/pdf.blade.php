@@ -60,6 +60,16 @@
         </tbody>
     </table>
 
+    @php
+        $fineTotal = (int) $loans->sum(fn ($l) => $l->totalFine());
+        $finePaid = (int) $loans->filter(fn ($l) => $l->fine_paid_at)->sum(fn ($l) => $l->totalFine());
+    @endphp
+    <p style="margin: 6px 0;">
+        {{ __('Total denda') }}: <strong>{{ \App\Models\BookBatch::formatRupiah($fineTotal) }}</strong>
+        · {{ __('Denda lunas') }}: {{ \App\Models\BookBatch::formatRupiah($finePaid) }}
+        · {{ __('Denda belum lunas') }}: {{ \App\Models\BookBatch::formatRupiah($fineTotal - $finePaid) }}
+    </p>
+
     <table class="data">
         <thead>
             <tr>
@@ -72,6 +82,7 @@
                 <th>{{ __('Disetujui oleh') }}</th>
                 <th>{{ __('Durasi') }}</th>
                 <th>{{ __('Berakhir') }}</th>
+                <th>{{ __('Denda') }}</th>
             </tr>
         </thead>
         <tbody>
@@ -86,9 +97,16 @@
                     <td>{{ $loan->approver?->name ?? '-' }}</td>
                     <td>{{ $loan->duration_days ? $loan->duration_days.' '.__('hari') : '-' }}</td>
                     <td>{{ $loan->expires_at?->format('d/m/Y H:i') ?? '-' }}</td>
+                    <td style="white-space:nowrap">
+                        @if ($loan->totalFine() > 0)
+                            {{ \App\Models\BookBatch::formatRupiah($loan->totalFine()) }}<br>{{ $loan->fine_paid_at ? __('Lunas') : __('Belum lunas') }}
+                        @else
+                            -
+                        @endif
+                    </td>
                 </tr>
             @empty
-                <tr><td colspan="9" style="text-align:center">{{ __('Tidak ada data pada filter ini.') }}</td></tr>
+                <tr><td colspan="10" style="text-align:center">{{ __('Tidak ada data pada filter ini.') }}</td></tr>
             @endforelse
         </tbody>
     </table>

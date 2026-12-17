@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use InvalidArgumentException;
 
 /**
  * @property Carbon|null $requested_at
@@ -16,6 +17,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $expires_at
  * @property Carbon|null $handed_over_at
  * @property Carbon|null $returned_at
+ * @property Carbon|null $lost_at
+ * @property Carbon|null $fine_paid_at
+ * @property Carbon|null $last_reminded_at
  */
 class Loan extends Model
 {
@@ -30,7 +34,10 @@ class Loan extends Model
      */
     public const BORROWED_AT = 'COALESCE(loans.handed_over_at, loans.approved_at)';
 
-    protected $fillable = ['user_id', 'book_id', 'book_item_id', 'status', 'duration_days', 'approved_by', 'requested_at', 'approved_at', 'expires_at', 'handed_over_at', 'handed_over_by', 'returned_at', 'returned_by'];
+    /** Ekspresi SQL untuk total denda satu peminjaman (terlambat + rusak + hilang). */
+    public const FINE_SQL = 'loans.fine_late + loans.fine_damage + loans.fine_lost';
+
+    protected $fillable = ['user_id', 'book_id', 'book_item_id', 'status', 'duration_days', 'approved_by', 'requested_at', 'approved_at', 'expires_at', 'handed_over_at', 'handed_over_by', 'returned_at', 'returned_by', 'lost_at', 'fine_late', 'fine_damage', 'fine_lost', 'fine_paid_at', 'fine_paid_by', 'last_reminded_at'];
 
     protected function casts(): array
     {
@@ -40,7 +47,30 @@ class Loan extends Model
             'expires_at' => 'datetime',
             'handed_over_at' => 'datetime',
             'returned_at' => 'datetime',
+            'lost_at' => 'datetime',
+            'fine_late' => 'integer',
+            'fine_damage' => 'integer',
+            'fine_lost' => 'integer',
+            'fine_paid_at' => 'datetime',
+            'last_reminded_at' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Eksemplar harus milik buku yang dipinjam. Database tidak bisa menjaga ini dengan
+        // foreign key biasa, jadi dicek di sini setiap kali eksemplarnya dipasang atau diganti.
+        static::saving(function (Loan $loan) {
+            if ($loan->book_item_id === null || ! ($loan->isDirty('book_item_id') || $loan->isDirty('book_id'))) {
+                return;
+            }
+
+            $itemBookId = BookItem::withTrashed()->whereKey($loan->book_item_id)->value('book_id');
+
+            if ($itemBookId === null || (int) $itemBookId !== (int) $loan->book_id) {
+                throw new InvalidArgumentException('Eksemplar peminjaman harus milik buku yang dipinjam.');
+            }
+        });
     }
 
     /**
@@ -207,6 +237,71 @@ class Loan extends Model
     }
 
     /**
+     * Denda keterlambatan: hari terlambat (dibulatkan ke atas) x tarif per hari.
+     * Dihitung dari jatuh tempo sampai waktu pengembalian (atau sekarang kalau belum dikembalikan).
+     */
+    public function lateFineAt(?CarbonInterface $returnedAt = null): int
+    {
+        $returnedAt ??= now();
+
+        if ($this->book_item_id === null || $this->expires_at === null || ! $returnedAt->greaterThan($this->expires_at)) {
+            return 0;
+        }
+
+        $days = max(1, (int) ceil($this->expires_at->diffInHours($returnedAt, true) / 24));
+
+        return $days * (int) config('library.fine.late_per_day');
+    }
+
+    /**
+     * Denda kerusakan: hanya selisih tarif kondisi baru dikurangi tarif kondisi sebelumnya,
+     * jadi eksemplar yang sudah rusak sebelum dipinjam tidak didendakan lagi.
+     */
+    public static function damageFine(string $before, string $after): int
+    {
+        $rates = (array) config('library.fine.damage');
+
+        return max(0, (int) ($rates[$after] ?? 0) - (int) ($rates[$before] ?? 0));
+    }
+
+    /**
+     * Peminjaman yang punya denda (sudah dikembalikan dan total denda lebih dari nol).
+     *
+     * @param  Builder<Loan>  $query
+     * @return Builder<Loan>
+     */
+    public function scopeWithFine(Builder $query): Builder
+    {
+        return $query->whereNotNull('loans.returned_at')->whereRaw('('.self::FINE_SQL.') > 0');
+    }
+
+    public function totalFine(): int
+    {
+        return $this->fine_late + $this->fine_damage + $this->fine_lost;
+    }
+
+    public function isLost(): bool
+    {
+        return $this->lost_at !== null;
+    }
+
+    /**
+     * Denda buku hilang: biaya penggantian. Memakai harga beli per eksemplar dari batch kalau ada,
+     * kalau tidak memakai tarif tetap di config.
+     */
+    public static function lostFine(?BookItem $item): int
+    {
+        $price = $item?->batch?->unit_price;
+
+        return $price !== null && $price > 0 ? (int) $price : (int) config('library.fine.lost');
+    }
+
+    public function hasUnpaidFine(): bool
+    {
+        return $this->totalFine() > 0 && $this->fine_paid_at === null;
+    }
+
+    /**
      * Tahap peminjaman buku fisik: reserved, borrowed, overdue, returned. Null kalau bukan peminjaman fisik.
      */
     public function physicalStage(): ?string
@@ -216,6 +311,7 @@ class Loan extends Model
         }
 
         return match (true) {
+            $this->lost_at !== null => 'lost',
             $this->returned_at !== null => 'returned',
             $this->isOverdue() => 'overdue',
             $this->isBorrowed() => 'borrowed',

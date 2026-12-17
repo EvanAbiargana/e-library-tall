@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Manage;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\BookBatch;
 use App\Models\BookItem;
 use App\Models\Loan;
 use Illuminate\Contracts\View\View;
@@ -81,8 +82,9 @@ class CirculationController extends Controller
 
         $late = 0;
         $code = '';
+        $fine = 0;
 
-        $result = DB::transaction(function () use ($loan, $data, &$late, &$code) {
+        $result = DB::transaction(function () use ($loan, $data, &$late, &$code, &$fine) {
             $loan = Loan::with('bookItem:id,code')->whereKey($loan->id)->lockForUpdate()->firstOrFail();
 
             if (! $loan->isBorrowed()) {
@@ -91,8 +93,16 @@ class CirculationController extends Controller
 
             $late = $loan->daysLate();
 
+            // Denda dihitung dari kondisi eksemplar sebelum dan sesudah dipinjam, dicatat bersama pengembalian
+            $before = (string) BookItem::whereKey($loan->book_item_id)->value('condition');
+            $fineLate = $loan->lateFineAt(now());
+            $fineDamage = Loan::damageFine($before, $data['condition']);
+            $fine = $fineLate + $fineDamage;
+
             // Dikembalikan sebelum jatuh tempo: akses berakhir sekarang. Terlambat: jatuh tempo tetap dicatat.
             $loan->update([
+                'fine_late' => $fineLate,
+                'fine_damage' => $fineDamage,
                 'status' => 'kadaluarsa',
                 'returned_at' => now(),
                 'returned_by' => auth()->id(),
@@ -107,7 +117,7 @@ class CirculationController extends Controller
             );
 
             $code = $loan->bookItem ? $loan->bookItem->code : '-';
-            ActivityLog::record('return_loan', "Pengembalian eksemplar {$code} (peminjaman #{$loan->id}, kondisi {$data['condition']})");
+            ActivityLog::record('return_loan', "Pengembalian eksemplar {$code} (peminjaman #{$loan->id}, kondisi {$data['condition']}, denda Rp {$fine})");
 
             return 'ok';
         });
@@ -122,10 +132,64 @@ class CirculationController extends Controller
             $message .= ' '.__('Terlambat :days hari.', ['days' => $late]);
         }
 
+        if ($fine > 0) {
+            $message .= ' '.__('Denda: :amount.', ['amount' => BookBatch::formatRupiah($fine)]);
+        }
+
         if ($data['condition'] === 'rusak_berat') {
             $message .= ' '.__('Eksemplar rusak berat dan ditandai rusak, jadi tidak bisa dipinjam lagi.');
         }
 
         return redirect()->route('manage.circulation.index')->with('success', $message);
+    }
+
+    /**
+     * Buku fisik yang sedang dipinjam dilaporkan hilang. Peminjaman ditutup, eksemplar ditandai
+     * hilang (tidak bisa dipinjam lagi), dan anggota didenda biaya penggantian plus denda
+     * keterlambatan sampai saat ini.
+     */
+    public function markLost(Loan $loan): RedirectResponse
+    {
+        $code = '';
+        $fine = 0;
+
+        $result = DB::transaction(function () use ($loan, &$code, &$fine) {
+            $loan = Loan::with('bookItem.batch')->whereKey($loan->id)->lockForUpdate()->firstOrFail();
+
+            if (! $loan->isBorrowed()) {
+                return 'invalid';
+            }
+
+            $fineLate = $loan->lateFineAt(now());
+            $fineLost = Loan::lostFine($loan->bookItem);
+            $fine = $fineLate + $fineLost;
+
+            $loan->update([
+                'fine_late' => $fineLate,
+                'fine_damage' => 0,
+                'fine_lost' => $fineLost,
+                'status' => 'kadaluarsa',
+                'lost_at' => now(),
+                'returned_at' => now(),
+                'returned_by' => auth()->id(),
+                'expires_at' => $loan->expires_at && $loan->expires_at->isFuture() ? now() : $loan->expires_at,
+            ]);
+
+            $loan->bookItem?->applyChanges(['status' => 'hilang'], 'lost', $loan);
+
+            $code = $loan->bookItem ? $loan->bookItem->code : '-';
+            ActivityLog::record('lost_loan', "Eksemplar {$code} dilaporkan hilang (peminjaman #{$loan->id}, denda Rp {$fine})");
+
+            return 'ok';
+        });
+
+        if ($result === 'invalid') {
+            return back()->with('error', __('Hanya buku yang sedang dipinjam yang bisa ditandai hilang.'));
+        }
+
+        return redirect()->route('manage.circulation.index')->with('success', __('Eksemplar :code ditandai hilang. Denda: :amount.', [
+            'code' => $code,
+            'amount' => BookBatch::formatRupiah($fine),
+        ]));
     }
 }

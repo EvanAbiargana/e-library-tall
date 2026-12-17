@@ -7,6 +7,13 @@
 
         @include('partials.flash')
 
+        @if ($unpaidFineTotal > 0)
+            <flux:callout variant="warning" icon="exclamation-triangle"
+                :heading="__('Anda punya denda yang belum lunas: :amount', ['amount' => \App\Models\BookBatch::formatRupiah($unpaidFineTotal)])">
+                {{ __('Bayar denda ke petugas perpustakaan. Rincian ada di kolom Denda pada tabel di bawah.') }}
+            </flux:callout>
+        @endif
+
         <div class="flex items-center gap-2">
             <label for="status-filter" class="text-sm">{{ __('Status') }}:</label>
             <select id="status-filter"

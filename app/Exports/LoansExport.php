@@ -4,6 +4,7 @@ namespace App\Exports;
 
 use App\Models\Loan;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\WithColumnWidths;
 use Maatwebsite\Excel\Concerns\WithCustomStartCell;
@@ -24,7 +25,7 @@ class LoansExport extends DefaultValueBinder implements FromQuery, WithColumnWid
 {
     private const HEADER_ROW = 5;      // baris judul kolom (baris 1-3 banner, baris 4 kosong)
 
-    private const LAST_COLUMN = 'J';   // kolom terakhir tabel
+    private const LAST_COLUMN = 'L';   // kolom terakhir tabel
 
     // Warna (kode hex tanpa #). Ubah di sini kalau ingin warna lain.
     private const COLOR_BANNER = 'E46C27';  // oranye
@@ -70,6 +71,8 @@ class LoansExport extends DefaultValueBinder implements FromQuery, WithColumnWid
             __('Disetujui oleh'),
             __('Durasi (hari)'),
             __('Berakhir'),
+            __('Denda (Rp)'),
+            __('Status denda'),
         ]);
     }
 
@@ -86,6 +89,8 @@ class LoansExport extends DefaultValueBinder implements FromQuery, WithColumnWid
             $loan->approver?->name,
             $loan->duration_days,
             $loan->expires_at?->format('d/m/Y H:i'),
+            $loan->totalFine(),
+            $this->fineStatus($loan),
         ];
     }
 
@@ -102,6 +107,8 @@ class LoansExport extends DefaultValueBinder implements FromQuery, WithColumnWid
             'H' => 22,
             'I' => 14,
             'J' => 18,
+            'K' => 16,
+            'L' => 16,
         ];
     }
 
@@ -170,18 +177,51 @@ class LoansExport extends DefaultValueBinder implements FromQuery, WithColumnWid
                         ],
                     ]);
 
-                    // Kolom No, Status, Durasi rata tengah
-                    foreach (['A', 'E', 'F', 'I'] as $column) {
+                    // Kolom No, Kode item, Status, Durasi, Status denda rata tengah
+                    foreach (['A', 'E', 'F', 'I', 'L'] as $column) {
                         $sheet->getStyle("{$column}{$first}:{$column}{$lastRow}")
                             ->getAlignment()
                             ->setHorizontal(Alignment::HORIZONTAL_CENTER);
                     }
+
+                    // Denda berupa angka (bisa dijumlah di Excel), ditampilkan dengan pemisah ribuan
+                    $sheet->getStyle("K{$first}:K{$lastRow}")->getNumberFormat()->setFormatCode('#,##0');
+
+                    // Baris total denda untuk filter yang sedang dipakai
+                    $totalRow = $lastRow + 1;
+                    $sheet->mergeCells("A{$totalRow}:J{$totalRow}");
+                    $sheet->setCellValue("A{$totalRow}", mb_strtoupper(__('Total denda')));
+                    $sheet->setCellValue("K{$totalRow}", $this->totalFines());
+                    $sheet->getStyle("A{$totalRow}:{$last}{$totalRow}")->applyFromArray([
+                        'font' => ['bold' => true],
+                        'fill' => $solid(self::COLOR_HEADER),
+                        'borders' => $thin,
+                    ]);
+                    $sheet->getStyle("A{$totalRow}")->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+                    $sheet->getStyle("K{$totalRow}")->getNumberFormat()->setFormatCode('#,##0');
                 }
 
                 // Baris judul tetap terlihat saat digulir
                 $sheet->freezePane('A'.($header + 1));
             },
         ];
+    }
+
+    private function fineStatus(Loan $loan): string
+    {
+        if ($loan->totalFine() === 0) {
+            return '-';
+        }
+
+        return $loan->fine_paid_at ? __('Lunas') : __('Belum lunas');
+    }
+
+    // Jumlah seluruh denda (terlambat + rusak) pada filter laporan ini
+    private function totalFines(): int
+    {
+        return (int) Loan::query()
+            ->filterReport($this->status, $this->from, $this->to)
+            ->sum(DB::raw(Loan::FINE_SQL));
     }
 
     // Teks yang diawali = + - @ dipaksa menjadi teks biasa, bukan rumus Excel

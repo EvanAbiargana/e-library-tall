@@ -19,7 +19,11 @@ class MyLoanController extends Controller
     {
         Loan::expireOverdue();
 
-        return $dataTable->render('user.loans.index');
+        $unpaid = Loan::withFine()->where('loans.user_id', auth()->id())->whereNull('loans.fine_paid_at');
+
+        return $dataTable->render('user.loans.index', [
+            'unpaidFineTotal' => (int) (clone $unpaid)->sum(DB::raw(Loan::FINE_SQL)),
+        ]);
     }
 
     public function store(Request $request)

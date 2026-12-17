@@ -29,6 +29,8 @@ class BookItemLog extends Model
         return __(match ($event) {
             'created' => 'Eksemplar ditambahkan',
             'returned' => 'Dikembalikan',
+            'lost' => 'Dilaporkan hilang',
+            'opname' => 'Tidak ditemukan saat stock opname',
             default => 'Diubah admin',
         });
     }

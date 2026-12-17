@@ -20,8 +20,9 @@ class MyLoansDataTable extends DataTable
             ->editColumn('duration_days', fn (Loan $l) => $l->duration_days ? $l->duration_days.' hari' : '—')
             ->editColumn('requested_at', fn (Loan $l) => $l->requested_at?->translatedFormat('d M Y, H:i') ?? '—')
             ->editColumn('expires_at', fn (Loan $l) => $l->expires_at?->translatedFormat('d M Y, H:i') ?? '—')
+            ->addColumn('fine', fn (Loan $l) => view('user.loans.fine', ['loan' => $l])->render())
             ->addColumn('action', fn (Loan $l) => view('user.loans._actions', ['loan' => $l])->render())
-            ->rawColumns(['status', 'action'])
+            ->rawColumns(['status', 'fine', 'action'])
             ->setRowId('id');
     }
 
@@ -56,6 +57,7 @@ class MyLoansDataTable extends DataTable
             Column::make('duration_days')->title(__('Durasi')),
             Column::make('requested_at')->title(__('Diajukan')),
             Column::make('expires_at')->title(__('Berakhir')),
+            Column::computed('fine')->title(__('Denda'))->exportable(false)->printable(false),
             Column::computed('action')->title('')->exportable(false)->printable(false)->addClass('text-right'),
         ];
     }
