@@ -94,6 +94,6 @@ Route::middleware(['auth', 'role:admin'])
         Route::put('loans/{loan}/override', [LoanController::class, 'override'])->name('loans.override');
     });
 
-    Route::get('/tes-error', fn () => throw new Exception('Tes Ignition'));
+Route::get('/tes-error', fn () => throw new Exception('Tes Ignition'));
 
 require __DIR__.'/settings.php';
