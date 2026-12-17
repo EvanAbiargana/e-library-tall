@@ -13,8 +13,12 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Manage\AnalyticsController;
 use App\Http\Controllers\Manage\AnalyticsExportController;
 use App\Http\Controllers\Manage\CirculationController;
+use App\Http\Controllers\Manage\FineController;
 use App\Http\Controllers\Manage\LoanController;
+use App\Http\Controllers\Manage\MemberController;
 use App\Http\Controllers\Manage\ReportController;
+use App\Http\Controllers\Manage\StockOpnameController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\User\MyLoanController;
 use App\Http\Controllers\User\ReadController;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +27,12 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('locale/{locale}', LocaleController::class)->name('locale.switch');
 
 Route::get('dashboard', DashboardController::class)->middleware('auth')->name('dashboard');
+
+Route::middleware('auth')->prefix('notifications')->name('notifications.')->group(function () {
+    Route::get('/', [NotificationController::class, 'index'])->name('index');
+    Route::post('read-all', [NotificationController::class, 'readAll'])->name('read-all');
+    Route::post('{notification}/read', [NotificationController::class, 'read'])->name('read');
+});
 
 Route::middleware(['auth', 'role:user'])->group(function () {
     Route::resource('my-loans', MyLoanController::class)
@@ -41,7 +51,16 @@ Route::middleware(['auth', 'role:admin,petugas'])
         Route::get('circulation', [CirculationController::class, 'index'])->name('circulation.index');
         Route::post('circulation/{loan}/handover', [CirculationController::class, 'handover'])->name('circulation.handover');
         Route::post('circulation/{loan}/return', [CirculationController::class, 'returnBook'])->name('circulation.return');
+        Route::post('circulation/{loan}/lost', [CirculationController::class, 'markLost'])->name('circulation.lost');
+        Route::get('opname', [StockOpnameController::class, 'index'])->name('opname.index');
+        Route::post('opname', [StockOpnameController::class, 'store'])->name('opname.store');
+        Route::get('opname/{opname}', [StockOpnameController::class, 'show'])->name('opname.show');
+        Route::post('opname/{opname}/scan', [StockOpnameController::class, 'scan'])->name('opname.scan');
+        Route::post('opname/{opname}/finish', [StockOpnameController::class, 'finish'])->name('opname.finish');
+        Route::get('fines', [FineController::class, 'index'])->name('fines.index');
+        Route::post('fines/{loan}/pay', [FineController::class, 'pay'])->name('fines.pay');
         Route::get('analytics', AnalyticsController::class)->name('analytics.index');
+        Route::get('analytics/members/{member}', MemberController::class)->name('analytics.members.show');
         Route::get('analytics/excel', [AnalyticsExportController::class, 'excel'])->name('analytics.excel');
         Route::get('analytics/pdf', [AnalyticsExportController::class, 'pdf'])->name('analytics.pdf');
         Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
@@ -74,5 +93,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('loans/{loan}/override', [LoanController::class, 'overrideForm'])->name('loans.override.form');
         Route::put('loans/{loan}/override', [LoanController::class, 'override'])->name('loans.override');
     });
+
+    Route::get('/tes-error', fn () => throw new Exception('Tes Ignition'));
 
 require __DIR__.'/settings.php';

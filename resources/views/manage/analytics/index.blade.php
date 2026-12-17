@@ -411,7 +411,7 @@
                                 <tr class="border-b border-zinc-200 dark:border-zinc-700">
                                     <td class="py-2 pr-3">{{ $loop->iteration }}</td>
                                     <td class="py-2 pr-3">
-                                        <div class="font-medium">{{ $member->name }}</div>
+                                        <a class="font-medium underline" href="{{ route('manage.analytics.members.show', ['member' => $member->id] + request()->only(['period', 'from', 'to'])) }}">{{ $member->name }}</a>
                                         <flux:text size="sm">{{ $member->email }}</flux:text>
                                     </td>
                                     <td class="py-2 pr-3 text-right">{{ $member->borrowed_count }}</td>
@@ -434,7 +434,7 @@
                     @forelse ($neverBorrowed as $member)
                         <li class="flex items-center justify-between gap-3 text-sm">
                             <div class="min-w-0">
-                                <div class="truncate font-medium">{{ $member->name }}</div>
+                                <a class="truncate font-medium underline" href="{{ route('manage.analytics.members.show', ['member' => $member->id] + request()->only(['period', 'from', 'to'])) }}">{{ $member->name }}</a>
                                 <flux:text size="sm">{{ $member->email }}</flux:text>
                             </div>
                             <span class="shrink-0 text-zinc-500">{{ $member->created_at?->diffForHumans() }}</span>
@@ -466,7 +466,7 @@
                         @forelse ($memberHistory->take(20) as $row)
                             <tr class="border-b border-zinc-200 dark:border-zinc-700">
                                 <td class="py-2 pr-3">
-                                    <div class="font-medium">{{ $row['user']->name }}</div>
+                                    <a class="font-medium underline" href="{{ route('manage.analytics.members.show', ['member' => $row['user']->id] + request()->only(['period', 'from', 'to'])) }}">{{ $row['user']->name }}</a>
                                     <flux:text size="sm">{{ $row['user']->email }}</flux:text>
                                 </td>
                                 <td class="py-2 pr-3">
@@ -571,7 +571,7 @@
                                 @forelse ($topReaders as $row)
                                     <tr class="border-b border-zinc-200 dark:border-zinc-700">
                                         <td class="py-2 pr-3">
-                                            <div class="font-medium">{{ $row['user']->name }}</div>
+                                            <a class="font-medium underline" href="{{ route('manage.analytics.members.show', ['member' => $row['user']->id] + request()->only(['period', 'from', 'to'])) }}">{{ $row['user']->name }}</a>
                                             <flux:text size="sm">{{ $row['user']->email }}</flux:text>
                                         </td>
                                         <td class="py-2 pr-3 text-right">{{ $row['reads'] }}</td>

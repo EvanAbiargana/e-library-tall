@@ -167,3 +167,46 @@ test('only admin can manage items', function (string $role) {
 
     $this->assertDatabaseHas('book_items', ['id' => $item->id, 'status' => 'tersedia']);
 })->with(['petugas', 'user']);
+
+test('a copy that is on loan cannot be changed to lost or damaged from the item form', function (string $stage) {
+    $item = BookItem::factory()->for(Book::factory()->create())->create();
+    $loan = Loan::factory()->active()->forItem($item);
+    $stage === 'borrowed' ? $loan->handedOver()->create() : $loan->create();
+
+    foreach (['hilang', 'rusak'] as $status) {
+        $this->patch(route('admin.items.update', $item), ['status' => $status, 'condition' => $item->condition])
+            ->assertSessionHas('error');
+    }
+
+    expect($item->refresh()->status)->toBe('tersedia');
+})->with(['reserved', 'borrowed']);
+
+test('a copy on loan can still have its condition or notes edited without changing the status', function () {
+    $item = BookItem::factory()->for(Book::factory()->create())->create(['condition' => 'baik']);
+    Loan::factory()->active()->handedOver()->forItem($item)->create();
+
+    $this->patch(route('admin.items.update', $item), ['status' => 'tersedia', 'condition' => 'rusak_ringan', 'notes' => 'halaman sobek'])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('success');
+
+    expect($item->refresh()->condition)->toBe('rusak_ringan');
+});
+
+test('a copy without a running loan can be marked lost from the item form', function () {
+    $item = BookItem::factory()->for(Book::factory()->create())->create();
+    Loan::factory()->active()->handedOver()->returned()->forItem($item)->create();
+
+    $this->patch(route('admin.items.update', $item), ['status' => 'hilang', 'condition' => $item->condition])
+        ->assertSessionHas('success');
+
+    expect($item->refresh()->status)->toBe('hilang');
+});
+
+test('an overdue copy that was not returned cannot be deleted', function () {
+    $item = BookItem::factory()->for(Book::factory()->create())->create();
+    Loan::factory()->overdue()->handedOver(now()->subDays(10))->forItem($item)->create();
+
+    $this->delete(route('admin.items.destroy', $item))->assertSessionHas('error');
+
+    expect($item->refresh()->trashed())->toBeFalse();
+});

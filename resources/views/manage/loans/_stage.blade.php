@@ -11,6 +11,9 @@
             @case('overdue')
                 {{ __('Terlambat :days hari', ['days' => $loan->daysLate()]) }}
                 @break
+            @case('lost')
+                {{ __('Dilaporkan hilang :date', ['date' => $loan->lost_at->translatedFormat('d M Y, H:i')]) }}
+                @break
             @case('returned')
                 {{ __('Dikembalikan :date', ['date' => $loan->returned_at->translatedFormat('d M Y, H:i')]) }}
                 @break

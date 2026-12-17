@@ -131,3 +131,88 @@ test('pdf view has the item code column', function () {
 
     expect($html)->toContain('BK-00003-01');
 });
+
+function reportFineLoan(array $attributes = []): Loan
+{
+    $item = BookItem::factory()->for(Book::factory())->create();
+
+    return Loan::factory()->returned()->forItem($item)->create($attributes + [
+        'fine_late' => 3000,
+        'fine_damage' => 5000,
+    ]);
+}
+
+test('print view shows the fine of each loan and the fine totals', function () {
+    reportFineLoan();
+    reportFineLoan(['fine_late' => 2000, 'fine_damage' => 0, 'fine_paid_at' => now()]);
+
+    $this->get(route('manage.reports.print'))
+        ->assertOk()
+        ->assertSee('Rp 8.000')
+        ->assertSee('Rp 2.000')
+        ->assertSee(__('Total denda').': ', false)
+        ->assertSee('Rp 10.000')
+        ->assertSee(__('Lunas'))
+        ->assertSee(__('Belum lunas'));
+});
+
+test('a loan without a fine shows a dash and adds nothing to the total', function () {
+    Loan::factory()->active()->create();
+
+    $this->get(route('manage.reports.print'))
+        ->assertOk()
+        ->assertSee('Rp 0');
+});
+
+test('pdf view shows the fine column and totals', function () {
+    reportFineLoan();
+    $loans = Loan::with(['user', 'book', 'bookItem', 'approver'])->get();
+
+    $html = view('manage.reports.pdf', [
+        'loans' => $loans,
+        'periode' => 'x',
+        'statusLabel' => 'x',
+        'summary' => $loans->countBy('status'),
+        'printedBy' => 'Petugas',
+        'printedAt' => now(),
+    ])->render();
+
+    expect($html)->toContain('Rp 8.000')
+        ->toContain(__('Total denda'))
+        ->toContain(__('Belum lunas'));
+});
+
+test('pdf report with fines can be downloaded', function () {
+    reportFineLoan();
+
+    $this->get(route('manage.reports.pdf'))->assertOk();
+});
+
+test('excel export has the fine amount and status in the last two columns', function () {
+    reportFineLoan();
+    reportFineLoan(['fine_paid_at' => now()]);
+    Loan::factory()->active()->create();
+
+    $export = new LoansExport;
+    $rows = $export->query()->get()->map(fn ($loan) => $export->map($loan));
+
+    expect(count($export->headings()))->toBe(count($rows->first()))
+        ->and($rows->pluck(10)->all())->toContain(8000, 0)
+        ->and($rows->pluck(11)->all())->toContain(__('Belum lunas'), __('Lunas'), '-');
+});
+
+test('excel export is downloadable when loans have fines', function () {
+    reportFineLoan();
+
+    $this->get(route('manage.reports.excel'))->assertOk();
+});
+
+test('the report table has a fine column', function () {
+    reportFineLoan();
+
+    $this->withHeaders(['X-Requested-With' => 'XMLHttpRequest'])
+        ->getJson(route('manage.reports.index'))
+        ->assertOk()
+        ->assertSee('Rp 8.000', false)
+        ->assertSee(__('Belum lunas'), false);
+});

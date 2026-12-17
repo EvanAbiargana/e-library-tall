@@ -2,6 +2,7 @@
 
 namespace App\DataTables;
 
+use App\Models\BookBatch;
 use App\Models\Loan;
 use App\Support\DataTableLang;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
@@ -24,6 +25,13 @@ class LoanReportDataTable extends DataTable
             ->editColumn('duration_days', fn (Loan $l) => $l->duration_days ? $l->duration_days.' hari' : '—')
             ->editColumn('requested_at', fn (Loan $l) => $l->requested_at?->translatedFormat('d M Y, H:i') ?? '—')
             ->editColumn('expires_at', fn (Loan $l) => $l->expires_at?->translatedFormat('d M Y, H:i') ?? '—')
+            ->addColumn('fine', function (Loan $l) {
+                if ($l->totalFine() === 0) {
+                    return '—';
+                }
+
+                return BookBatch::formatRupiah($l->totalFine()).' ('.($l->fine_paid_at ? __('Lunas') : __('Belum lunas')).')';
+            })
             ->rawColumns(['status'])
             ->setRowId('id');
     }
@@ -65,6 +73,7 @@ class LoanReportDataTable extends DataTable
             Column::make('approver.name')->title(__('Disetujui oleh'))->defaultContent('—'),
             Column::make('duration_days')->title(__('Durasi')),
             Column::make('expires_at')->title(__('Berakhir')),
+            Column::computed('fine')->title(__('Denda'))->exportable(false)->printable(false),
         ];
     }
 

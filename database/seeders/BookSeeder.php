@@ -18,7 +18,9 @@ use Illuminate\Support\Str;
  * dan PDF dibuat dengan dompdf, jadi tombol "Baca" langsung berfungsi.
  *
  * Setiap buku fisik punya 2 eksemplar dari 2 batch pembelian: eksemplar pertama dari pembelian
- * awal (kondisi baik), eksemplar kedua dari pembelian tambahan (kondisi baru).
+ * awal (kondisi baik, atau rusak ringan/berat sesuai CONDITIONS), eksemplar kedua dari
+ * pembelian tambahan (kondisi baru). Tiap batch punya supplier dan harga per eksemplar,
+ * jadi total biaya batch muncul di halaman Batch.
  * Jenis buku diatur di TYPES; judul yang tidak ada di sana berjenis "keduanya" (fisik dan digital).
  */
 class BookSeeder extends Seeder
@@ -52,10 +54,26 @@ class BookSeeder extends Seeder
         'Antologi Puisi Hujan' => 'fisik',
     ];
 
+    /**
+     * Kondisi eksemplar dari pembelian awal. Judul yang tidak ada di sini berkondisi "baik".
+     * Eksemplar rusak berat otomatis berstatus "rusak" (tidak bisa dipinjam). Eksemplar rusak
+     * ringan masih bisa dipinjam. Judul yang dipakai LoanSeeder untuk 2 peminjaman aktif
+     * (Pemrograman Laravel) sengaja tidak dirusak supaya kedua eksemplarnya tetap bisa dipinjam.
+     *
+     * @var array<string, string>
+     */
+    public const CONDITIONS = [
+        'Dasar-Dasar Basis Data' => 'rusak_ringan',
+        'Pengantar Jaringan Komputer' => 'rusak_ringan',
+        'Pengantar Fisika Modern' => 'rusak_ringan',
+        'Kimia Dasar' => 'rusak_berat',
+        'Antologi Puisi Hujan' => 'rusak_berat',
+    ];
+
     public function run(): void
     {
-        $older = $this->batch('Pembelian awal koleksi', now()->subMonths(6));
-        $newer = $this->batch('Tambahan koleksi', now()->subMonths(2));
+        $older = $this->batch('Pembelian awal koleksi', now()->subMonths(6), 'Toko Buku Gramedia', 85000);
+        $newer = $this->batch('Tambahan koleksi', now()->subMonths(2), 'CV Pustaka Mandiri', 95000);
 
         foreach (self::BOOKS as $categoryName => $books) {
             $slug = Str::slug($categoryName);
@@ -100,13 +118,20 @@ class BookSeeder extends Seeder
     /**
      * Batch contoh dicari lewat keterangannya, jadi seeder aman dijalankan berulang kali.
      */
-    private function batch(string $notes, CarbonInterface $purchasedAt): BookBatch
+    private function batch(string $notes, CarbonInterface $purchasedAt, string $supplier, int $unitPrice): BookBatch
     {
-        return BookBatch::firstWhere('notes', $notes) ?? BookBatch::create([
+        $batch = BookBatch::firstWhere('notes', $notes) ?? BookBatch::create([
             'code' => BookBatch::nextCode(),
             'purchased_at' => $purchasedAt->toDateString(),
             'notes' => $notes,
         ]);
+
+        // Lengkapi batch lama yang dibuat sebelum kolom supplier dan harga ada
+        if ($batch->supplier === null || $batch->unit_price === null) {
+            $batch->update(['supplier' => $supplier, 'unit_price' => $unitPrice]);
+        }
+
+        return $batch;
     }
 
     private function addCopies(Book $book, BookBatch $older, BookBatch $newer): void
@@ -115,7 +140,12 @@ class BookSeeder extends Seeder
             return;
         }
 
-        $book->addItems(1, $older)->each(fn (BookItem $item) => $item->update(['condition' => 'baik']));
+        $condition = self::CONDITIONS[$book->title] ?? 'baik';
+
+        $book->addItems(1, $older)->each(fn (BookItem $item) => $item->applyChanges([
+            'condition' => $condition,
+            'status' => $condition === 'rusak_berat' ? 'rusak' : 'tersedia',
+        ]));
         $book->addItems(1, $newer);
     }
 

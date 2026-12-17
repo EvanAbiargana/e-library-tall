@@ -147,6 +147,10 @@ class Book extends Model
 
     public function claimFreeItem(): ?BookItem
     {
+        // Reservasi yang kedaluwarsa dan belum diambil masih berstatus aktif sampai dirapikan.
+        // Rapikan dulu supaya eksemplarnya bebas dan tidak bentrok dengan indeks satu peminjaman per eksemplar.
+        Loan::expireOverdue();
+
         static::whereKey($this->id)->lockForUpdate()->first();
 
         return $this->items()->free()->orderBy('id')->lockForUpdate()->first();

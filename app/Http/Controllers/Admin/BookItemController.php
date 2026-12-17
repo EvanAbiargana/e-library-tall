@@ -45,6 +45,13 @@ class BookItemController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
+        // Eksemplar yang sedang dipesan atau dipinjam tidak boleh diubah jadi rusak/hilang dari sini.
+        // Pengembalian (dengan kondisi) dan laporan hilang dicatat lewat meja sirkulasi, supaya
+        // peminjamannya ikut ditutup dan dendanya tercatat.
+        if ($data['status'] !== $item->status && $item->loans()->running()->exists()) {
+            return back()->with('error', __('Eksemplar ini sedang dipesan atau dipinjam. Statusnya tidak bisa diubah sebelum dikembalikan atau ditandai hilang di meja sirkulasi.'));
+        }
+
         $item->applyChanges($data);
         ActivityLog::record('update_item', "Mengubah eksemplar {$item->code} ({$item->status}, kondisi {$item->condition})");
 
@@ -53,7 +60,7 @@ class BookItemController extends Controller
 
     public function destroy(BookItem $item): RedirectResponse
     {
-        if ($item->loans()->where('status', 'aktif')->exists()) {
+        if ($item->loans()->where('status', 'aktif')->exists() || $item->loans()->running()->exists()) {
             return back()->with('error', __('Eksemplar ini sedang dipinjam dan tidak dapat dihapus.'));
         }
 

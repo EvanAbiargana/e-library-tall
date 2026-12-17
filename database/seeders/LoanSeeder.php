@@ -37,6 +37,24 @@ class LoanSeeder extends Seeder
         // Anggota 3
         [3, 6, 'pending', 0, null],
         [3, 0, 'kadaluarsa', 15, 3],
+        // Contoh denda dan pengingat
+        [1, 4, 'kadaluarsa', 40, 7],  // dikembalikan terlambat dan rusak berat, denda belum lunas
+        [2, 6, 'aktif', 12, 7],       // sudah diambil, lewat jatuh tempo ~5 hari, belum dikembalikan (pengingat terlambat)
+        [3, 2, 'aktif', 7, 7],        // sudah diambil, jatuh tempo beberapa jam lagi (pengingat jatuh tempo)
+    ];
+
+    /**
+     * Pengembalian peminjaman "kadaluarsa", dikunci dengan nomor skenario di SCENARIOS (mulai dari 0).
+     * late_days: hari terlambat saat dikembalikan. condition: kondisi eksemplar saat dikembalikan
+     * (dianggap baik sebelum dipinjam). paid: apakah denda sudah dilunasi.
+     * Skenario tanpa entri di sini: tepat waktu bila sudah lewat 20 hari, selain itu terlambat 2 hari, tanpa denda rusak.
+     *
+     * @var array<int, array{late_days: int, condition: string, paid: bool}>
+     */
+    private const RETURNS = [
+        9 => ['late_days' => 0, 'condition' => 'rusak_ringan', 'paid' => true],
+        11 => ['late_days' => 2, 'condition' => 'baik', 'paid' => false],
+        12 => ['late_days' => 3, 'condition' => 'rusak_berat', 'paid' => false],
     ];
 
     public function run(): void
@@ -62,7 +80,7 @@ class LoanSeeder extends Seeder
             ->concat(collect(range(1, 3))->map(fn (int $i) => $this->member($i)))
             ->values();
 
-        foreach (self::SCENARIOS as $scenario) {
+        foreach (self::SCENARIOS as $index => $scenario) {
             $member = $members[$scenario[0]];
             $book = $books[$scenario[1]];
             $status = $scenario[2];
@@ -98,10 +116,25 @@ class LoanSeeder extends Seeder
             }
 
             // Yang sudah berakhir dianggap dikembalikan: tepat waktu untuk yang lama, terlambat 2 hari untuk yang baru
+            // (atau sesuai RETURNS). Denda dicatat seperti saat petugas memproses pengembalian.
             if ($status === 'kadaluarsa') {
+                $return = self::RETURNS[$index] ?? [
+                    'late_days' => $daysAgo >= 20 ? 0 : 2,
+                    'condition' => 'baik',
+                    'paid' => false,
+                ];
                 $dueAt = $approvedAt->copy()->addDays($duration);
-                $returnedAt = $daysAgo >= 20 ? $dueAt : $dueAt->copy()->addDays(2)->min(now());
-                $factory = $factory->returned($returnedAt, $petugas);
+                $returnedAt = $dueAt->copy()->addDays($return['late_days'])->min(now());
+                $fineLate = $return['late_days'] * (int) config('library.fine.late_per_day');
+                $fineDamage = Loan::damageFine('baik', $return['condition']);
+                $paid = ($fineLate + $fineDamage) > 0 && $return['paid'];
+
+                $factory = $factory->returned($returnedAt, $petugas)->state([
+                    'fine_late' => $fineLate,
+                    'fine_damage' => $fineDamage,
+                    'fine_paid_at' => $paid ? $returnedAt->copy()->addHours(3) : null,
+                    'fine_paid_by' => $paid ? $petugas->id : null,
+                ]);
             }
 
             $factory->create();

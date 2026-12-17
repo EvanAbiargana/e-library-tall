@@ -12,6 +12,7 @@ class DemoSeeder extends Seeder
             DatabaseSeeder::class,
             BookSeeder::class,
             LoanSeeder::class,
+            StockOpnameSeeder::class,
         ]);
     }
 }

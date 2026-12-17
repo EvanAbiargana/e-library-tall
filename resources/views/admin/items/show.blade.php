@@ -3,6 +3,7 @@
     'borrowed' => __('Dipinjam'),
     'overdue' => __('Terlambat'),
     'returned' => __('Dikembalikan'),
+    'lost' => __('Hilang'),
 ])
 
 <x-layouts::app :title="$item->code">
