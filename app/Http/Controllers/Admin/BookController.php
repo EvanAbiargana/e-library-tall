@@ -9,6 +9,7 @@ use App\Models\Book;
 use App\Models\BookBatch;
 use App\Models\Category;
 use App\Rules\Isbn;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -24,6 +25,37 @@ class BookController extends Controller
     {
         return $dataTable->render('admin.books.index', [
             'categories' => Category::orderBy('name')->get(),
+        ]);
+    }
+
+    /**
+     * Ringkasan satu buku untuk panel detail di halaman kelola buku (dimuat lewat AJAX).
+     */
+    public function detail(Book $book): View
+    {
+        $book->load('category:id,name');
+
+        $items = $book->items()
+            ->with(['batch:id,code', 'loans' => fn ($query) => $query->running()->with('user:id,name')])
+            ->orderBy('code')
+            ->get();
+
+        $usable = $items->where('status', 'tersedia');
+
+        return view('admin.books._detail', [
+            'book' => $book,
+            'items' => $items,
+            'stats' => [
+                'total' => $items->count(),
+                'free' => $usable->filter(fn ($item) => $item->loans->isEmpty())->count(),
+                'held' => $items->filter(fn ($item) => $item->loans->isNotEmpty())->count(),
+                'rusak' => $items->where('status', 'rusak')->count(),
+                'hilang' => $items->where('status', 'hilang')->count(),
+                'loans' => $book->loans()->count(),
+                'pending' => $book->loans()->where('status', 'pending')->count(),
+                'aktif' => $book->loans()->where('status', 'aktif')->count(),
+            ],
+            'loans' => $book->loans()->with(['user:id,name', 'bookItem:id,code'])->latest('id')->limit(10)->get(),
         ]);
     }
 

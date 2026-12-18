@@ -79,6 +79,7 @@ Route::middleware(['auth', 'role:admin'])
         Route::patch('users/{user}/restore', [UserController::class, 'restore'])->withTrashed()->name('users.restore');
         Route::resource('books', BookController::class)->except('show');
         Route::patch('books/{book}/restore', [BookController::class, 'restore'])->withTrashed()->name('books.restore');
+        Route::get('books/{book}/detail', [BookController::class, 'detail'])->withTrashed()->name('books.detail');
         Route::resource('batches', BookBatchController::class)->only(['index', 'store', 'edit', 'update', 'destroy']);
         Route::post('batches/{batch}/items', [BookBatchController::class, 'addItems'])->name('batches.items.store');
         Route::post('books/{book}/items', [BookItemController::class, 'store'])->name('books.items.store');

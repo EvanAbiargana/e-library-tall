@@ -27,14 +27,54 @@
             </select>
         </div>
 
+        <flux:text class="text-sm">{{ __('Klik baris buku untuk melihat detailnya.') }}</flux:text>
+
         <flux:card>
             {{ $dataTable->table() }}
         </flux:card>
     </div>
 
+    <flux:modal name="book-detail" class="w-full max-w-4xl">
+        <div id="book-detail-body" class="min-h-32"></div>
+    </flux:modal>
+
+    <style>
+        #books-table tbody tr[id] { cursor: pointer; }
+    </style>
+
     @include('partials.datatables')
 
     @push('scripts')
         {{ $dataTable->scripts() }}
+        <script>
+            const detailUrl = @js(route('admin.books.detail', ':id'));
+
+            document.addEventListener('click', async (event) => {
+                const row = event.target.closest('#books-table tbody tr');
+
+                // Abaikan klik di tombol/tautan (edit, hapus, pulihkan) dan baris kosong
+                if (! row || ! row.id || event.target.closest('a, button, form, input, select')) {
+                    return;
+                }
+
+                const body = document.getElementById('book-detail-body');
+                body.innerHTML = @js(__('Memuat...'));
+                Flux.modal('book-detail').show();
+
+                try {
+                    const response = await fetch(detailUrl.replace(':id', row.id), {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    });
+
+                    if (! response.ok) {
+                        throw new Error('Gagal memuat');
+                    }
+
+                    body.innerHTML = await response.text();
+                } catch (error) {
+                    body.innerHTML = @js(__('Detail buku gagal dimuat. Silakan coba lagi.'));
+                }
+            });
+        </script>
     @endpush
 </x-layouts::app>
