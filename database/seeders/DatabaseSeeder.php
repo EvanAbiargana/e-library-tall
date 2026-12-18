@@ -16,6 +16,13 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Akun demo berpassword sederhana, jadi tidak boleh ikut dibuat di server sungguhan
+        if (app()->isProduction()) {
+            $this->command?->warn('Seeder demo dilewati di production. Buat akun admin lewat cara yang aman.');
+
+            return;
+        }
+
         foreach ([['admin', 'Admin'], ['petugas', 'Petugas'], ['user', 'User Demo']] as [$role, $name]) {
             $email = "{$role}@example.com";
 

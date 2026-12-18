@@ -167,3 +167,43 @@ test('pending requests of other members do not use up a copy', function () {
     $this->post(route('my-loans.store'), ['book_id' => $book->id])
         ->assertSessionHas('success');
 });
+
+test('a member with an unpaid fine cannot request a loan', function () {
+    $oldItem = BookItem::factory()->for(Book::factory())->create();
+    Loan::factory()->returned()->forItem($oldItem)->for($this->member)->create(['fine_late' => 3000, 'fine_damage' => 2000]);
+    $book = bookWithItems();
+
+    $this->post(route('my-loans.store'), ['book_id' => $book->id])
+        ->assertSessionHas('error', __('Anda masih punya denda belum lunas :amount. Lunasi dulu ke petugas sebelum meminjam lagi.', ['amount' => 'Rp 5.000']));
+
+    $this->assertDatabaseMissing('loans', ['user_id' => $this->member->id, 'book_id' => $book->id]);
+});
+
+test('a lost book fine also blocks new requests', function () {
+    $oldItem = BookItem::factory()->for(Book::factory())->create();
+    Loan::factory()->returned()->forItem($oldItem)->for($this->member)->create(['lost_at' => now(), 'fine_lost' => 50000]);
+    $book = bookWithItems();
+
+    $this->post(route('my-loans.store'), ['book_id' => $book->id])->assertSessionHas('error');
+
+    $this->assertDatabaseMissing('loans', ['user_id' => $this->member->id, 'book_id' => $book->id]);
+});
+
+test('a member whose fines are all paid can request a loan again', function () {
+    $oldItem = BookItem::factory()->for(Book::factory())->create();
+    Loan::factory()->returned()->forItem($oldItem)->for($this->member)->create(['fine_late' => 3000, 'fine_paid_at' => now()]);
+    $book = bookWithItems();
+
+    $this->post(route('my-loans.store'), ['book_id' => $book->id])->assertSessionHas('success');
+
+    $this->assertDatabaseHas('loans', ['user_id' => $this->member->id, 'book_id' => $book->id, 'status' => 'pending']);
+});
+
+test('the unpaid fine of another member does not block me', function () {
+    $other = User::factory()->create();
+    $oldItem = BookItem::factory()->for(Book::factory())->create();
+    Loan::factory()->returned()->forItem($oldItem)->for($other)->create(['fine_late' => 3000]);
+    $book = bookWithItems();
+
+    $this->post(route('my-loans.store'), ['book_id' => $book->id])->assertSessionHas('success');
+});
