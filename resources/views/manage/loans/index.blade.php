@@ -1,6 +1,9 @@
 <x-layouts::app :title="__('Peminjaman')">
     <div class="flex flex-col gap-6">
-        <flux:heading size="xl" level="1">{{ __('Peminjaman') }}</flux:heading>
+        <div class="flex items-center justify-between">
+            <flux:heading size="xl" level="1">{{ __('Peminjaman') }}</flux:heading>
+            <flux:button variant="primary" icon="plus" :href="route('manage.walk-in.create')">{{ __('Peminjaman langsung') }}</flux:button>
+        </div>
         @include('partials.flash')
         <livewire:loans.toolbar />
         <flux:card>{{ $dataTable->table() }}</flux:card>

@@ -6,6 +6,7 @@ use App\DataTables\MyLoansDataTable;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Book;
+use App\Models\BookBatch;
 use App\Models\Loan;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -15,14 +16,15 @@ use Throwable;
 
 class MyLoanController extends Controller
 {
-    public function index(MyLoansDataTable $dataTable)
+    public function index(Request $request, MyLoansDataTable $dataTable)
     {
+        $user = $request->user();
+        abort_if($user === null, 403);
+
         Loan::expireOverdue();
 
-        $unpaid = Loan::withFine()->where('loans.user_id', auth()->id())->whereNull('loans.fine_paid_at');
-
         return $dataTable->render('user.loans.index', [
-            'unpaidFineTotal' => (int) (clone $unpaid)->sum(DB::raw(Loan::FINE_SQL)),
+            'unpaidFineTotal' => $user->unpaidFineTotal(),
         ]);
     }
 
@@ -30,12 +32,20 @@ class MyLoanController extends Controller
     {
         $data = $request->validate(['book_id' => ['required', 'exists:books,id']]);
         $user = $request->user();
+        $unpaidFine = 0;
 
         try {
             Loan::expireOverdue();
-            $result = DB::transaction(function () use ($user, $data) {
+            $result = DB::transaction(function () use ($user, $data, &$unpaidFine) {
                 // Kunci baris user supaya dua klik beruntun tidak melewati batas 3 pinjaman
                 User::whereKey($user->id)->lockForUpdate()->first();
+
+                // Denda yang belum lunas menghalangi pengajuan baru
+                $unpaidFine = $user->unpaidFineTotal();
+
+                if ($unpaidFine > 0) {
+                    return 'fine';
+                }
 
                 $activeLoans = fn () => $user->loans()->whereIn('status', ['pending', 'aktif']);
 
@@ -71,6 +81,7 @@ class MyLoanController extends Controller
         }
 
         return match ($result) {
+            'fine' => back()->with('error', __('Anda masih punya denda belum lunas :amount. Lunasi dulu ke petugas sebelum meminjam lagi.', ['amount' => BookBatch::formatRupiah($unpaidFine)])),
             'max' => back()->with('error', __('Anda sudah memiliki maksimal 3 peminjaman aktif/pending.')),
             'dup' => back()->with('error', __('Anda sudah mengajukan peminjaman buku ini.')),
             'no_stock' => back()->with('error', __('Semua eksemplar buku ini sedang dipinjam atau belum tersedia. Silakan coba lagi nanti.')),

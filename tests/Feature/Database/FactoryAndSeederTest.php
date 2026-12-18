@@ -5,6 +5,7 @@ use App\Models\Category;
 use App\Models\Loan;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\DemoSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Hash;
 
@@ -39,6 +40,16 @@ test('database seeder creates one account for each role', function () {
 
     $admin = User::where('email', 'admin@example.com')->firstOrFail();
     expect(Hash::check('12345678', $admin->password))->toBeTrue();
+});
+
+test('demo seeders create nothing in production', function () {
+    app()->detectEnvironment(fn () => 'production');
+
+    $this->seed(DatabaseSeeder::class);
+    $this->seed(DemoSeeder::class);
+
+    $this->assertDatabaseCount('users', 0);
+    $this->assertDatabaseCount('books', 0);
 });
 
 test('running the seeder twice does not duplicate accounts', function () {

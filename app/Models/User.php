@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -72,6 +73,14 @@ class User extends Authenticatable
     public function loans(): HasMany
     {
         return $this->hasMany(Loan::class);
+    }
+
+    /**
+     * Total denda yang sudah tercatat (buku sudah kembali atau hilang) tetapi belum dilunasi.
+     */
+    public function unpaidFineTotal(): int
+    {
+        return (int) $this->loans()->withFine()->whereNull('loans.fine_paid_at')->sum(DB::raw(Loan::FINE_SQL));
     }
 
     public function activityLogs(): HasMany

@@ -18,6 +18,7 @@ use App\Http\Controllers\Manage\LoanController;
 use App\Http\Controllers\Manage\MemberController;
 use App\Http\Controllers\Manage\ReportController;
 use App\Http\Controllers\Manage\StockOpnameController;
+use App\Http\Controllers\Manage\WalkInLoanController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\User\MyLoanController;
 use App\Http\Controllers\User\ReadController;
@@ -48,6 +49,8 @@ Route::middleware(['auth', 'role:admin,petugas'])
     ->name('manage.')
     ->group(function () {
         Route::resource('loans', LoanController::class)->only(['index', 'update']);
+        Route::get('walk-in', [WalkInLoanController::class, 'create'])->name('walk-in.create');
+        Route::post('walk-in', [WalkInLoanController::class, 'store'])->name('walk-in.store');
         Route::get('circulation', [CirculationController::class, 'index'])->name('circulation.index');
         Route::post('circulation/{loan}/handover', [CirculationController::class, 'handover'])->name('circulation.handover');
         Route::post('circulation/{loan}/return', [CirculationController::class, 'returnBook'])->name('circulation.return');
