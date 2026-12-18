@@ -141,3 +141,30 @@ test('a book with pending or active loans cannot be deleted', function (string $
 
     $this->assertDatabaseHas('books', ['id' => $book->id]);
 })->with(['pending', 'active']);
+
+test('admin can open the detail panel of a book with its items and loans', function () {
+    $book = Book::factory()->create(['title' => 'Buku Detail']);
+    $item = $book->addItems(2)->first();
+    $borrower = User::factory()->create(['name' => 'Peminjam Contoh']);
+    Loan::factory()->create(['book_id' => $book->id, 'user_id' => $borrower->id, 'book_item_id' => $item->id]);
+
+    $this->get(route('admin.books.detail', $book))
+        ->assertOk()
+        ->assertSee('Buku Detail')
+        ->assertSee($item->code)
+        ->assertSee('Peminjam Contoh');
+});
+
+test('admin can open the detail panel of a deleted book', function () {
+    $book = Book::factory()->create();
+    $book->delete();
+
+    $this->get(route('admin.books.detail', $book))->assertOk();
+});
+
+test('non-admin cannot open the book detail panel', function () {
+    $book = Book::factory()->create();
+    $this->actingAs(User::factory()->create());
+
+    $this->get(route('admin.books.detail', $book))->assertForbidden();
+});
