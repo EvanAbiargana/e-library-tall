@@ -8,6 +8,11 @@
             <flux:sidebar.header>
                 <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
                 <flux:sidebar.collapse class="lg:hidden" />
+
+                {{-- Tombol sembunyikan sidebar (desktop) --}}
+                <div class="hidden lg:block">
+                    <flux:button variant="ghost" size="sm" icon="chevron-double-left" data-sidebar-toggle :aria-label="__('Sembunyikan sidebar')" :title="__('Sembunyikan sidebar')" />
+                </div>
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
@@ -72,6 +77,11 @@
             </div>
             <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
         </flux:sidebar>
+
+        {{-- Tombol tampilkan sidebar, hanya muncul saat sidebar disembunyikan --}}
+        <div class="tombol-tampilkan-sidebar">
+            <flux:button variant="outline" size="sm" icon="bars-3" data-sidebar-toggle :aria-label="__('Tampilkan sidebar')" :title="__('Tampilkan sidebar')" />
+        </div>
 
         <!-- Mobile User Menu -->
         <flux:header class="lg:hidden">

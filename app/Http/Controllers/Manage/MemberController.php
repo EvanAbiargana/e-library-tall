@@ -17,8 +17,6 @@ class MemberController extends Controller
 {
     public function __invoke(AnalyticsRequest $request, int $member): View
     {
-        Loan::expireOverdue();
-
         // Anggota yang sudah dihapus tetap bisa dilihat riwayatnya. Admin dan petugas bukan anggota.
         $user = User::withTrashed()->where('role', 'user')->findOrFail($member);
         $analytics = $request->analytics();

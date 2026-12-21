@@ -10,3 +10,8 @@ Artisan::command('inspire', function () {
 
 // Pengingat jatuh tempo dan keterlambatan buku fisik. Butuh cron `schedule:run` dan worker `queue:work`.
 Schedule::command('loans:send-reminders')->dailyAt('08:00')->withoutOverlapping();
+
+// Rapikan peminjaman yang kadaluarsa tiap menit. Halaman hanya membaca hasilnya; hanya jalur yang
+// mengubah stok (ajukan pinjam, peminjaman langsung, klaim eksemplar) tetap merapikan sendiri.
+// Butuh cron `schedule:run`.
+Schedule::command('loans:expire-overdue')->everyMinute()->withoutOverlapping();

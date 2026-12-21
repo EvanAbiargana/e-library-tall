@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Manage;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\BookItem;
-use App\Models\Loan;
 use App\Models\StockOpname;
 use App\Models\StockOpnameItem;
 use Illuminate\Contracts\View\View;
@@ -21,8 +20,6 @@ class StockOpnameController extends Controller
 {
     public function index(): View
     {
-        Loan::expireOverdue();
-
         return view('manage.opname.index', [
             'opnames' => StockOpname::with('starter:id,name')->latest('started_at')->latest('id')->paginate(10),
             'running' => StockOpname::running()->first(),
@@ -81,8 +78,6 @@ class StockOpnameController extends Controller
 
     public function show(Request $request, StockOpname $opname): View
     {
-        Loan::expireOverdue();
-
         $filter = in_array($request->query('filter'), StockOpname::RESULTS, true) ? (string) $request->query('filter') : 'missing';
 
         return view('manage.opname.show', [

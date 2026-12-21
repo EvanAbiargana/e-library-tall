@@ -103,11 +103,13 @@ test('an empty period still renders the page', function () {
         ->assertSee(__('Belum ada pengajuan pada periode ini.'));
 });
 
-test('overdue loans are expired when the page opens', function () {
+test('opening the page does not run the expire query, the scheduled command does', function () {
     $loan = Loan::factory()->overdue()->create();
 
     openAnalytics()->assertOk();
+    expect($loan->refresh()->status)->toBe('aktif');
 
+    $this->artisan('loans:expire-overdue')->assertSuccessful();
     expect($loan->refresh()->status)->toBe('kadaluarsa');
 });
 

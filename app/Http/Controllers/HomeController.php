@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Book;
 use App\Models\Category;
-use App\Models\Loan;
 use Illuminate\Http\Request;
 
 class HomeController extends Controller
@@ -23,7 +22,6 @@ class HomeController extends Controller
 
         $myLoanBookIds = [];
         if (auth()->check() && auth()->user()->role === 'user') {
-            Loan::expireOverdue();
             $myLoanBookIds = auth()->user()->loans()
                 ->whereIn('status', ['pending', 'aktif'])
                 ->pluck('book_id')

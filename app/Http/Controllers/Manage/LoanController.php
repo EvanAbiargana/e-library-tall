@@ -17,8 +17,6 @@ class LoanController extends Controller
 {
     public function index(LoansDataTable $dataTable)
     {
-        Loan::expireOverdue();
-
         return $dataTable->render('manage.loans.index');
     }
 

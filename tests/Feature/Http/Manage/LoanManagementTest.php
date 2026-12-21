@@ -109,11 +109,13 @@ test('regular members cannot approve loans', function () {
     expect($loan->refresh()->status)->toBe('pending');
 });
 
-test('opening the loan list expires overdue loans', function () {
+test('opening the loan list leaves expiring to the scheduled command', function () {
     $loan = Loan::factory()->overdue()->create();
 
     $this->get(route('manage.loans.index'))->assertOk();
+    expect($loan->refresh()->status)->toBe('aktif');
 
+    $this->artisan('loans:expire-overdue')->assertSuccessful();
     expect($loan->refresh()->status)->toBe('kadaluarsa');
 });
 

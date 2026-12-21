@@ -19,8 +19,6 @@ class DashboardController extends Controller
             return redirect()->route('home');
         }
 
-        Loan::expireOverdue();
-
         return $user->isAdmin() ? $this->admin() : $this->petugas($user);
     }
 

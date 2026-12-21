@@ -55,9 +55,22 @@ class ReadController extends Controller
         abort_unless(Storage::disk('local')->exists($path), 404, 'File tidak ditemukan.');
 
         return Storage::disk('local')->response($path, null, [
-            'Content-Type' => 'application/pdf',
+            'Content-Type' => self::contentTypeFor($loan->book->file_type),
             'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    /**
+     * Tipe isi mengikuti jenis file buku. File yang jenisnya tidak dikenal dikirim sebagai
+     * biner umum, bukan dipaksa menjadi PDF.
+     */
+    private static function contentTypeFor(?string $fileType): string
+    {
+        return match ($fileType) {
+            'pdf' => 'application/pdf',
+            'epub' => 'application/epub+zip',
+            default => 'application/octet-stream',
+        };
     }
 }
