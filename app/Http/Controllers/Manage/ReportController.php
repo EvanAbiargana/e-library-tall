@@ -22,8 +22,6 @@ class ReportController extends Controller
 
     public function index(LoanReportDataTable $dataTable)
     {
-        Loan::expireOverdue();
-
         return $dataTable->render('manage.reports.index');
     }
 
@@ -65,8 +63,6 @@ class ReportController extends Controller
     {
         [$status, $from, $to] = $this->filters($request);
 
-        Loan::expireOverdue();
-
         $rows = Loan::filterReport($status, $from, $to)->count();
         $this->audit('export_excel', $status, $from, $to, $rows);
 
@@ -87,8 +83,6 @@ class ReportController extends Controller
     private function reportData(Request $request): array
     {
         [$status, $from, $to] = $this->filters($request);
-
-        Loan::expireOverdue();
 
         $loans = Loan::with(['user:id,name,email', 'book:id,title,author', 'bookItem:id,code', 'approver:id,name'])
             ->filterReport($status, $from, $to)

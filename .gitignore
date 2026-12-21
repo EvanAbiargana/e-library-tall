@@ -41,3 +41,8 @@ yarn-error.log
 
 *Zone.Identifier
 *.bak
+
+# Hasil test dan analisis statis yang dibuat lokal
+/hasil-test*.txt
+/test-hasil*.txt
+/phpstan-hasil.txt

@@ -24,8 +24,6 @@ class WalkInLoanController extends Controller
 {
     public function create(): View
     {
-        Loan::expireOverdue();
-
         return view('manage.loans.walk-in', [
             'members' => User::where('role', 'user')->where('is_active', true)->orderBy('name')->get(['id', 'name', 'email']),
         ]);

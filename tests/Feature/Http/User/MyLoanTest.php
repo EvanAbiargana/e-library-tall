@@ -45,6 +45,19 @@ test('requesting a loan is written to the application log', function () {
         ->once();
 });
 
+test('a soft-deleted book is rejected with a clear message and no error log', function () {
+    Log::spy();
+    $book = bookWithItems();
+    $book->delete();
+
+    $this->post(route('my-loans.store'), ['book_id' => $book->id])
+        ->assertSessionHasErrors('book_id')
+        ->assertSessionHas('error', __('Buku ini sudah tidak tersedia.'));
+
+    $this->assertDatabaseCount('loans', 0);
+    Log::shouldNotHaveReceived('error');
+});
+
 test('a loan request needs an existing book', function () {
     $this->post(route('my-loans.store'), ['book_id' => 9999])
         ->assertSessionHasErrors('book_id');

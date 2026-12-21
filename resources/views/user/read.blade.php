@@ -164,9 +164,150 @@
                     }
                 </script>
             @endpush
+        @elseif ($loan->book->file_type === 'epub')
+            <div id="epub-reader" class="flex flex-col gap-3"
+                 data-url="{{ route('read.stream', $loan) }}"
+                 data-watermark="{{ auth()->user()->email }} · {{ now()->format('d/m/Y') }}">
+
+                <div class="flex flex-wrap items-center justify-center gap-2 rounded-lg border border-zinc-200 p-2 dark:border-zinc-700">
+                    <flux:button id="epub-prev" size="sm" icon="chevron-left" title="Halaman sebelumnya" />
+                    <span id="epub-progress" class="w-28 text-center text-sm text-zinc-500">–</span>
+                    <flux:button id="epub-next" size="sm" icon="chevron-right" title="Halaman berikutnya" />
+
+                    <span class="mx-2 h-5 w-px bg-zinc-300 dark:bg-zinc-700"></span>
+
+                    <flux:button id="epub-font-down" size="sm" icon="minus" title="Perkecil huruf" />
+                    <span id="epub-font-label" class="w-12 text-center text-sm">100%</span>
+                    <flux:button id="epub-font-up" size="sm" icon="plus" title="Perbesar huruf" />
+                </div>
+
+                <div class="relative overflow-hidden rounded-lg border border-zinc-200 bg-white dark:border-zinc-700" style="height: 78vh">
+                    <div id="epub-viewer" class="h-full w-full"></div>
+                    <div id="epub-watermark" class="pointer-events-none absolute inset-0"></div>
+                    <div id="epub-status" class="absolute inset-0 flex items-center justify-center bg-white text-sm text-zinc-500">{{ __('Memuat buku…') }}</div>
+                </div>
+            </div>
+
+            @push('styles')
+                <style>
+                    #epub-reader { -webkit-user-select: none; user-select: none; }
+                    @media print {
+                        #epub-reader { display: none !important; }
+                        body::before { content: 'Buku ini tidak dapat dicetak.'; display: block; padding: 2rem; font-size: 1.25rem; }
+                    }
+                </style>
+            @endpush
+
+            @push('scripts')
+                <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+                <script src="https://cdn.jsdelivr.net/npm/epubjs@0.3.93/dist/epub.min.js"></script>
+                <script>
+                    (async () => {
+                        const root = document.getElementById('epub-reader');
+                        const statusEl = document.getElementById('epub-status');
+                        const progressEl = document.getElementById('epub-progress');
+                        const fontLabel = document.getElementById('epub-font-label');
+                        const blockedKeys = ['p', 's'];
+                        let fontSize = 100;
+
+                        // Watermark: ubin teks miring yang menutupi halaman, tidak bisa diklik
+                        (() => {
+                            const tile = document.createElement('canvas');
+                            tile.width = 420;
+                            tile.height = 260;
+                            const c = tile.getContext('2d');
+                            c.globalAlpha = 0.18;
+                            c.fillStyle = '#808080';
+                            c.font = '16px sans-serif';
+                            c.translate(20, 200);
+                            c.rotate(-Math.PI / 8);
+                            c.fillText(root.dataset.watermark, 0, 0);
+                            document.getElementById('epub-watermark').style.backgroundImage = 'url(' + tile.toDataURL() + ')';
+                        })();
+
+                        try {
+                            // ePub dimuat sebagai ArrayBuffer lewat fetch supaya tidak dianggap folder hasil ekstrak
+                            const response = await fetch(root.dataset.url, { credentials: 'same-origin' });
+                            if (! response.ok) throw new Error('HTTP ' + response.status);
+
+                            const book = ePub(await response.arrayBuffer());
+                            const rendition = book.renderTo('epub-viewer', {
+                                width: '100%',
+                                height: '100%',
+                                flow: 'paginated',
+                                spread: 'none',
+                                allowScriptedContent: false,
+                            });
+
+                            // Pembatasan ringan di dalam iframe isi buku (bukan DRM)
+                            rendition.hooks.content.register((contents) => {
+                                const doc = contents.document;
+                                ['contextmenu', 'dragstart', 'copy', 'cut'].forEach((name) => {
+                                    doc.addEventListener(name, (e) => e.preventDefault());
+                                });
+                                doc.addEventListener('keydown', (e) => {
+                                    if ((e.ctrlKey || e.metaKey) && blockedKeys.includes(e.key.toLowerCase())) e.preventDefault();
+                                });
+                                contents.addStylesheetRules({
+                                    body: { '-webkit-user-select': 'none', 'user-select': 'none' },
+                                    img: { 'max-width': '100%' },
+                                });
+                            });
+
+                            const prev = () => rendition.prev();
+                            const next = () => rendition.next();
+
+                            document.getElementById('epub-prev').addEventListener('click', prev);
+                            document.getElementById('epub-next').addEventListener('click', next);
+
+                            const changeFont = (delta) => {
+                                fontSize = Math.min(200, Math.max(70, fontSize + delta));
+                                rendition.themes.fontSize(fontSize + '%');
+                                fontLabel.textContent = fontSize + '%';
+                            };
+                            document.getElementById('epub-font-up').addEventListener('click', () => changeFont(10));
+                            document.getElementById('epub-font-down').addEventListener('click', () => changeFont(-10));
+
+                            const onKey = (e) => {
+                                const key = e.key.toLowerCase();
+                                if ((e.ctrlKey || e.metaKey) && blockedKeys.includes(key)) { e.preventDefault(); return; }
+                                if (key === 'arrowright' || key === 'pagedown') next();
+                                if (key === 'arrowleft' || key === 'pageup') prev();
+                            };
+                            document.addEventListener('keydown', onKey);
+                            rendition.on('keydown', onKey);
+
+                            root.addEventListener('contextmenu', (e) => e.preventDefault());
+                            root.addEventListener('dragstart', (e) => e.preventDefault());
+
+                            let hasLocations = false;
+                            rendition.on('relocated', (location) => {
+                                if (hasLocations) {
+                                    const pct = book.locations.percentageFromCfi(location.start.cfi);
+                                    progressEl.textContent = Math.round(pct * 100) + '%';
+                                } else {
+                                    progressEl.textContent = '…';
+                                }
+                            });
+
+                            await rendition.display();
+                            statusEl.remove();
+
+                            // Persentase bacaan dihitung di latar belakang; kalau gagal, bacaan tetap jalan
+                            book.ready
+                                .then(() => book.locations.generate(1600))
+                                .then(() => { hasLocations = true; })
+                                .catch(() => { progressEl.textContent = ''; });
+                        } catch (error) {
+                            console.error(error);
+                            statusEl.textContent = 'Gagal memuat buku. Pastikan akses pinjaman masih aktif.';
+                        }
+                    })();
+                </script>
+            @endpush
         @else
             <flux:callout icon="information-circle" variant="secondary">
-                <flux:callout.text>Format EPUB belum didukung pembaca di halaman ini.</flux:callout.text>
+                <flux:callout.text>Format file buku ini belum didukung pembaca di halaman ini.</flux:callout.text>
             </flux:callout>
         @endif
     </div>

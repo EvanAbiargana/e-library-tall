@@ -6,7 +6,6 @@ use App\Exports\AnalyticsExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AnalyticsRequest;
 use App\Models\ActivityLog;
-use App\Models\Loan;
 use App\Support\AnalyticsReport;
 use App\Support\AnalyticsSections;
 use App\Support\LoanAnalytics;
@@ -56,8 +55,6 @@ class AnalyticsExportController extends Controller
      */
     private function report(AnalyticsRequest $request): array
     {
-        Loan::expireOverdue();
-
         return AnalyticsReport::build($request->analytics(), (bool) $request->user()?->isAdmin());
     }
 

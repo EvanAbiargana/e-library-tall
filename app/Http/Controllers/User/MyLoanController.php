@@ -12,6 +12,8 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Throwable;
 
 class MyLoanController extends Controller
@@ -21,8 +23,6 @@ class MyLoanController extends Controller
         $user = $request->user();
         abort_if($user === null, 403);
 
-        Loan::expireOverdue();
-
         return $dataTable->render('user.loans.index', [
             'unpaidFineTotal' => $user->unpaidFineTotal(),
         ]);
@@ -30,7 +30,18 @@ class MyLoanController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate(['book_id' => ['required', 'exists:books,id']]);
+        // Buku yang sudah dihapus (soft delete) harus ditolak di sini, bukan lolos ke findOrFail di dalam
+        // try/catch (yang tampil sebagai "Gagal memproses" dan mengotori log). Halaman katalog tidak
+        // menampilkan $errors, jadi penolakan disampaikan lewat pesan flash.
+        $validator = Validator::make($request->all(), [
+            'book_id' => ['required', Rule::exists('books', 'id')->whereNull('deleted_at')],
+        ]);
+
+        if ($validator->fails()) {
+            return back()->withErrors($validator)->with('error', __('Buku ini sudah tidak tersedia.'));
+        }
+
+        $data = $validator->validated();
         $user = $request->user();
         $unpaidFine = 0;
 

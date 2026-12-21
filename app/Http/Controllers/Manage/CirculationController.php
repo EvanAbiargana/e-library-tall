@@ -21,8 +21,6 @@ class CirculationController extends Controller
 {
     public function index(Request $request): View
     {
-        Loan::expireOverdue();
-
         $code = strtoupper(trim((string) $request->query('code', '')));
         $item = $code === '' ? null : BookItem::with('book:id,title,author')->firstWhere('code', $code);
         $loan = $item

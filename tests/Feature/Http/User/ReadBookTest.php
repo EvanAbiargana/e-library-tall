@@ -81,3 +81,34 @@ test('stream returns 404 when the file is missing from storage', function () {
 
     $this->get(route('read.stream', $loan))->assertNotFound();
 });
+
+test('stream returns an epub with the epub content type', function () {
+    $book = Book::factory()->create(['file_path' => 'books/test.epub', 'file_type' => 'epub']);
+    Storage::disk('local')->put('books/test.epub', 'PK isi palsu');
+    $loan = Loan::factory()->active()->for($this->member)->for($book)->create();
+
+    $response = $this->get(route('read.stream', $loan))
+        ->assertOk()
+        ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+    expect($response->headers->get('Content-Type'))->toContain('application/epub+zip');
+});
+
+test('reader page for an epub book loads the epub reader instead of the unsupported notice', function () {
+    $book = Book::factory()->create(['title' => 'Buku ePub', 'file_path' => 'books/test.epub', 'file_type' => 'epub']);
+    $loan = Loan::factory()->active()->for($this->member)->for($book)->create();
+
+    $this->get(route('read.show', $loan))
+        ->assertOk()
+        ->assertSee('epub-reader', false)
+        ->assertSee(route('read.stream', $loan), false)
+        ->assertDontSee('belum didukung');
+});
+
+test('reader page for a pdf book does not load the epub reader', function () {
+    $loan = Loan::factory()->active()->for($this->member)->create();
+
+    $this->get(route('read.show', $loan))
+        ->assertOk()
+        ->assertDontSee('epub-reader', false);
+});
