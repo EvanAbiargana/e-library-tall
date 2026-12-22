@@ -25,6 +25,7 @@
             <div>
                 <flux:input name="item_code" id="item_code" label="{{ __('Kode eksemplar') }}" placeholder="BK-00001-01"
                             :value="old('item_code')" autocomplete="off" required class="font-mono uppercase" icon="qr-code" />
+                <x-scan-button field="item_code" class="mt-2" data-scan-submit />
                 <flux:text class="mt-2">{{ __('Pindai barcode pada buku yang dibawa anggota, lalu tekan Enter. Kode ini yang dicatat sebagai eksemplar pinjaman, supaya cocok saat pengembalian.') }}</flux:text>
             </div>
 

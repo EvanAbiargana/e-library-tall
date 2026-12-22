@@ -17,6 +17,7 @@
     <flux:input name="author" label="{{ __('Penulis') }}" :value="old('author', $book->author ?? '')" required />
     <flux:input name="isbn" label="ISBN" placeholder="978-3-16-148410-0" :value="old('isbn', $book->isbn ?? '')"
                 description="{{ __('ISBN-10 atau ISBN-13, tanda hubung boleh dipakai. Boleh dikosongkan.') }}" />
+    <x-scan-button field="isbn" />
     <flux:input name="publisher" label="{{ __('Penerbit') }}" :value="old('publisher', $book->publisher ?? '')" />
     <flux:input name="year" type="number" label="{{ __('Tahun terbit') }}" min="1900" max="{{ date('Y') }}"
                 :value="old('year', $book->year ?? '')" />

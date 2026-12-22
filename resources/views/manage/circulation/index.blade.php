@@ -9,6 +9,7 @@
                 <flux:input name="code" label="{{ __('Kode eksemplar') }}" placeholder="BK-00001-01"
                             :value="$code" autofocus autocomplete="off" class="flex-1" />
                 <flux:button type="submit" variant="primary" icon="magnifying-glass">{{ __('Cari') }}</flux:button>
+                <x-scan-button field="code" data-scan-submit />
             </form>
             <flux:text class="mt-2">{{ __('Ketik atau pindai barcode eksemplar, lalu tekan Enter.') }}</flux:text>
         </flux:card>
