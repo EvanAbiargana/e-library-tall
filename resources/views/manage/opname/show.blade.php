@@ -41,6 +41,7 @@
                         @csrf
                         <flux:input name="code" label="{{ __('Kode eksemplar') }}" placeholder="BK-00001-01" autofocus autocomplete="off" class="flex-1" />
                         <flux:button type="submit" variant="primary" icon="qr-code">{{ __('Catat') }}</flux:button>
+                        <x-scan-button field="code" data-scan-submit data-scan-continue />
                     </form>
                     <flux:text class="mt-2">{{ __('Pindai barcode eksemplar yang ada di rak, lalu tekan Enter.') }}</flux:text>
                     @error('code')
