@@ -75,7 +75,7 @@
             </div>
 
             <div class="mt-4 overflow-x-auto">
-                <table class="w-full text-left text-sm">
+                <table data-datatable data-paging="true" data-page-length="25" data-searching="true" class="w-full text-left text-sm">
                     <thead>
                         <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                             <th class="py-2 pr-3 font-medium">{{ __('Kode') }}</th>
@@ -99,7 +99,7 @@
                                         <flux:badge size="sm" color="zinc">{{ ucfirst($row->bookItem->status) }}</flux:badge>
                                     @endif
                                 </td>
-                                <td class="whitespace-nowrap py-2">
+                                <td class="whitespace-nowrap py-2" data-order="{{ $row->scanned_at?->timestamp ?? 0 }}">
                                     @if ($row->scanned_at)
                                         {{ $row->scanned_at->translatedFormat('d M, H:i') }}
                                         <span class="text-zinc-500">· {{ $row->scanner?->name }}</span>
@@ -114,7 +114,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="mt-4">{{ $rows->links() }}</div>
         </flux:card>
     </div>
+    @include('partials.datatables')
 </x-layouts::app>

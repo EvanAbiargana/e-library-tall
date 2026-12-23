@@ -34,7 +34,7 @@
                 </div>
 
                 <div class="mt-4 overflow-x-auto">
-                    <table class="w-full text-left text-sm">
+                    <table data-datatable class="w-full text-left text-sm">
                         <thead class="text-zinc-500">
                             <tr>
                                 <th class="py-2 pe-3 font-medium">{{ __('Peminjam') }}</th>
@@ -47,7 +47,7 @@
                                 <tr>
                                     <td class="py-2 pe-3">{{ $loan->user->name }}</td>
                                     <td class="py-2 pe-3">{{ $loan->book->title }}</td>
-                                    <td class="whitespace-nowrap py-2">{{ $loan->requested_at?->diffForHumans() ?? '—' }}</td>
+                                    <td class="whitespace-nowrap py-2" data-order="{{ $loan->requested_at?->timestamp ?? 0 }}">{{ $loan->requested_at?->diffForHumans() ?? '—' }}</td>
                                 </tr>
                             @empty
                                 <tr><td colspan="3" class="py-3 text-zinc-500">{{ __('Tidak ada pengajuan. Antrean kosong.') }}</td></tr>
@@ -61,7 +61,7 @@
                 <flux:heading>{{ __('Segera berakhir (3 hari ke depan)') }}</flux:heading>
 
                 <div class="mt-4 overflow-x-auto">
-                    <table class="w-full text-left text-sm">
+                    <table data-datatable class="w-full text-left text-sm">
                         <thead class="text-zinc-500">
                             <tr>
                                 <th class="py-2 pe-3 font-medium">{{ __('Peminjam') }}</th>
@@ -74,7 +74,7 @@
                                 <tr>
                                     <td class="py-2 pe-3">{{ $loan->user->name }}</td>
                                     <td class="py-2 pe-3">{{ $loan->book->title }}</td>
-                                    <td class="whitespace-nowrap py-2">{{ $loan->expires_at->translatedFormat('d M, H:i') }}</td>
+                                    <td class="whitespace-nowrap py-2" data-order="{{ $loan->expires_at?->timestamp ?? 0 }}">{{ $loan->expires_at->translatedFormat('d M, H:i') }}</td>
                                 </tr>
                             @empty
                                 <tr><td colspan="3" class="py-3 text-zinc-500">{{ __('Tidak ada pinjaman yang segera berakhir.') }}</td></tr>
@@ -85,4 +85,5 @@
             </flux:card>
         </div>
     </div>
+    @include('partials.datatables')
 </x-layouts::app>

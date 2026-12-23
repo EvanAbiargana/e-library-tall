@@ -25,7 +25,7 @@
 
         <flux:card>
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
+                <table data-datatable class="w-full text-left text-sm">
                     <thead>
                         <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                             <th class="py-2 pr-3 font-medium">{{ __('Batch') }}</th>
@@ -38,19 +38,19 @@
                             @foreach (\App\Models\BookItem::CONDITIONS as $condition)
                                 <th class="py-2 pr-3 text-right font-medium">{{ \App\Models\BookItem::conditionLabel($condition) }}</th>
                             @endforeach
-                            <th class="py-2"></th>
+                            <th class="py-2" data-orderable="false"></th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($batches as $batch)
                             <tr class="border-b border-zinc-200 align-top dark:border-zinc-700">
                                 <td class="py-2 pr-3 font-mono">{{ $batch->code }}</td>
-                                <td class="py-2 pr-3">{{ $batch->purchased_at->format('d/m/Y') }}</td>
+                                <td class="py-2 pr-3" data-order="{{ $batch->purchased_at?->timestamp ?? 0 }}">{{ $batch->purchased_at->format('d/m/Y') }}</td>
                                 <td class="py-2 pr-3">{{ $batch->supplier ?? '—' }}</td>
                                 <td class="py-2 pr-3">{{ $batch->notes ?? '—' }}</td>
                                 <td class="py-2 pr-3 text-right">{{ $batch->items_count }}</td>
-                                <td class="py-2 pr-3 text-right whitespace-nowrap">{{ \App\Models\BookBatch::formatRupiah($batch->unit_price) }}</td>
-                                <td class="py-2 pr-3 text-right whitespace-nowrap">{{ \App\Models\BookBatch::formatRupiah($batch->totalPrice()) }}</td>
+                                <td class="py-2 pr-3 text-right whitespace-nowrap" data-order="{{ $batch->unit_price }}">{{ \App\Models\BookBatch::formatRupiah($batch->unit_price) }}</td>
+                                <td class="py-2 pr-3 text-right whitespace-nowrap" data-order="{{ $batch->totalPrice() }}">{{ \App\Models\BookBatch::formatRupiah($batch->totalPrice()) }}</td>
                                 @foreach (\App\Models\BookItem::CONDITIONS as $condition)
                                     <td class="py-2 pr-3 text-right">{{ $batch->getAttribute($condition.'_count') }}</td>
                                 @endforeach
@@ -77,4 +77,5 @@
             </div>
         </flux:card>
     </div>
+    @include('partials.datatables')
 </x-layouts::app>

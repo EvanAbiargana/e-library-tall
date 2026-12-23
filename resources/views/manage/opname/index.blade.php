@@ -38,7 +38,7 @@
         <flux:card>
             <flux:heading>{{ __('Riwayat stock opname') }}</flux:heading>
             <div class="mt-3 overflow-x-auto">
-                <table class="w-full text-left text-sm">
+                <table data-datatable data-paging="true" data-page-length="10" data-searching="true" class="w-full text-left text-sm">
                     <thead>
                         <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                             <th class="py-2 pr-3 font-medium">{{ __('Judul') }}</th>
@@ -53,7 +53,7 @@
                             <tr class="border-b border-zinc-200 dark:border-zinc-700">
                                 <td class="py-2 pr-3"><a class="font-medium underline" href="{{ route('manage.opname.show', $opname) }}">{{ $opname->title }}</a></td>
                                 <td class="py-2 pr-3">{{ $opname->location ?? __('Semua lokasi') }}</td>
-                                <td class="whitespace-nowrap py-2 pr-3">{{ $opname->started_at->translatedFormat('d M Y, H:i') }}</td>
+                                <td class="whitespace-nowrap py-2 pr-3" data-order="{{ $opname->started_at?->timestamp ?? 0 }}">{{ $opname->started_at->translatedFormat('d M Y, H:i') }}</td>
                                 <td class="py-2 pr-3">{{ $opname->starter?->name ?? '—' }}</td>
                                 <td class="py-2">
                                     <flux:badge size="sm" :color="$opname->isRunning() ? 'amber' : 'green'">
@@ -67,7 +67,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="mt-4">{{ $opnames->links() }}</div>
         </flux:card>
     </div>
+    @include('partials.datatables')
 </x-layouts::app>

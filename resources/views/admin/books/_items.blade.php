@@ -12,13 +12,13 @@
     @endif
 
     <div class="mt-4 overflow-x-auto">
-        <table class="w-full text-left text-sm">
+        <table data-datatable class="w-full text-left text-sm">
             <thead>
                 <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                     <th class="py-2 pr-3 font-medium">{{ __('Kode') }}</th>
                     <th class="py-2 pr-3 font-medium">{{ __('Sedang dipinjam oleh') }}</th>
                     <th class="py-2 pr-3 font-medium">{{ __('Status, kondisi, batch, lokasi, dan catatan') }}.</th>
-                    <th class="py-2"></th>
+                    <th class="py-2" data-orderable="false"></th>
                 </tr>
             </thead>
             <tbody>
@@ -29,7 +29,7 @@
                             <a href="{{ route('admin.items.show', $item) }}" class="underline">{{ $item->code }}</a>
                         </td>
                         <td class="py-2 pr-3">{{ $holder?->user?->name ?? '—' }}</td>
-                        <td class="py-2 pr-3">
+                        <td class="py-2 pr-3" data-order="{{ $item->status.' '.$item->condition.' '.$item->location }}">
                             <form method="POST" action="{{ route('admin.items.update', $item) }}" class="flex flex-wrap items-center gap-2">
                                 @csrf
                                 @method('PATCH')
@@ -110,3 +110,4 @@
         </div>
     @endif
 </flux:card>
+    @include('partials.datatables')

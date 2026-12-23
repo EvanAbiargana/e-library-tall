@@ -31,7 +31,7 @@
             </form>
 
             <div class="mt-4 overflow-x-auto">
-                <table class="w-full text-left text-sm">
+                <table data-datatable data-paging="true" data-page-length="15" data-searching="false" class="w-full text-left text-sm">
                     <thead>
                         <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                             <th class="py-2 pr-3 font-medium">{{ __('Anggota') }}</th>
@@ -49,11 +49,11 @@
                             <tr class="border-b border-zinc-200 dark:border-zinc-700">
                                 <td class="py-2 pr-3">{{ $loan->user->name }}<br><span class="text-zinc-500">{{ $loan->user->email }}</span></td>
                                 <td class="py-2 pr-3">{{ $loan->book->title }}<br><span class="font-mono text-zinc-500">{{ $loan->bookItem?->code }}</span></td>
-                                <td class="whitespace-nowrap py-2 pr-3">{{ $loan->returned_at->translatedFormat('d M Y, H:i') }}</td>
-                                <td class="whitespace-nowrap py-2 pr-3 text-right">{{ \App\Models\BookBatch::formatRupiah($loan->fine_late) }}</td>
-                                <td class="whitespace-nowrap py-2 pr-3 text-right">{{ \App\Models\BookBatch::formatRupiah($loan->fine_damage) }}</td>
-                                <td class="whitespace-nowrap py-2 pr-3 text-right">{{ \App\Models\BookBatch::formatRupiah($loan->fine_lost) }}</td>
-                                <td class="whitespace-nowrap py-2 pr-3 text-right font-medium">{{ \App\Models\BookBatch::formatRupiah($loan->totalFine()) }}</td>
+                                <td class="whitespace-nowrap py-2 pr-3" data-order="{{ $loan->returned_at?->timestamp ?? 0 }}">{{ $loan->returned_at->translatedFormat('d M Y, H:i') }}</td>
+                                <td class="whitespace-nowrap py-2 pr-3 text-right" data-order="{{ $loan->fine_late }}">{{ \App\Models\BookBatch::formatRupiah($loan->fine_late) }}</td>
+                                <td class="whitespace-nowrap py-2 pr-3 text-right" data-order="{{ $loan->fine_damage }}">{{ \App\Models\BookBatch::formatRupiah($loan->fine_damage) }}</td>
+                                <td class="whitespace-nowrap py-2 pr-3 text-right" data-order="{{ $loan->fine_lost }}">{{ \App\Models\BookBatch::formatRupiah($loan->fine_lost) }}</td>
+                                <td class="whitespace-nowrap py-2 pr-3 text-right font-medium" data-order="{{ $loan->totalFine() }}">{{ \App\Models\BookBatch::formatRupiah($loan->totalFine()) }}</td>
                                 <td class="py-2">
                                     @if ($loan->fine_paid_at)
                                         <flux:badge color="green" size="sm">{{ __('Lunas') }}</flux:badge>
@@ -73,7 +73,7 @@
                 </table>
             </div>
 
-            <div class="mt-4">{{ $fines->links() }}</div>
         </flux:card>
     </div>
+    @include('partials.datatables')
 </x-layouts::app>
