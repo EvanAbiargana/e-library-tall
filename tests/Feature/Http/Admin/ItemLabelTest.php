@@ -18,6 +18,14 @@ test('barcode image is an svg data uri', function () {
         ->and(base64_decode(substr($uri, strlen($prefix))))->toContain('<svg');
 });
 
+test('qr image is an svg data uri', function () {
+    $prefix = 'data:image/svg+xml;base64,';
+    $uri = BarcodeImage::qrDataUri('BK-00001-01');
+
+    expect($uri)->toStartWith($prefix)
+        ->and(base64_decode(substr($uri, strlen($prefix))))->toContain('<svg');
+});
+
 test('prints the label of one item', function () {
     $item = BookItem::factory()->create(['code' => 'BK-00001-01']);
 
