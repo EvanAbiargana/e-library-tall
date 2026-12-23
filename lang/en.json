@@ -545,5 +545,7 @@
     "Kode eksemplar :code tidak ditemukan. Periksa barcode atau ketik ulang kodenya.": "Copy code :code was not found. Check the barcode or retype the code.",
     "Buku untuk eksemplar :code sudah dihapus dari katalog.": "The book for copy :code has been removed from the catalog.",
     "Eksemplar :code ditandai rusak atau hilang, jadi tidak bisa dipinjam.": "Copy :code is marked damaged or lost, so it cannot be lent.",
-    "Eksemplar :code sedang dipinjam atau dipesan anggota lain. Periksa di meja sirkulasi.": "Copy :code is currently borrowed or reserved by another member. Check at the circulation desk."
+    "Eksemplar :code sedang dipinjam atau dipesan anggota lain. Periksa di meja sirkulasi.": "Copy :code is currently borrowed or reserved by another member. Check at the circulation desk.",
+    "Pakai barcode garis": "Use line barcode",
+    "Pakai QR code": "Use QR code"
 }

@@ -840,5 +840,7 @@
     "Kode eksemplar :code tidak ditemukan. Periksa barcode atau ketik ulang kodenya.": "未找到副本编号 :code。请检查条形码或重新输入。",
     "Buku untuk eksemplar :code sudah dihapus dari katalog.": "副本 :code 对应的图书已从目录中删除。",
     "Eksemplar :code ditandai rusak atau hilang, jadi tidak bisa dipinjam.": "副本 :code 已标记为损坏或遗失，无法借出。",
-    "Eksemplar :code sedang dipinjam atau dipesan anggota lain. Periksa di meja sirkulasi.": "副本 :code 正被其他会员借阅或预订。请到流通台核对。"
+    "Eksemplar :code sedang dipinjam atau dipesan anggota lain. Periksa di meja sirkulasi.": "副本 :code 正被其他会员借阅或预订。请到流通台核对。",
+    "Pakai barcode garis": "使用条形码",
+    "Pakai QR code": "使用二维码"
 }

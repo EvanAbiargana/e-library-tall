@@ -32,7 +32,7 @@ async function start(button, skip = '') {
         if (current !== session) return;
 
         const formats = button.dataset.scan === 'isbn'
-            ? [BarcodeFormat.EAN_13] : [BarcodeFormat.CODE_128];
+            ? [BarcodeFormat.EAN_13] : [BarcodeFormat.QR_CODE, BarcodeFormat.CODE_128];
         const reader = new BrowserMultiFormatReader(new Map([[DecodeHintType.POSSIBLE_FORMATS, formats]]));
 
         const started = await reader.decodeFromConstraints(

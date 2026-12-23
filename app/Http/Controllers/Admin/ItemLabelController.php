@@ -46,12 +46,16 @@ class ItemLabelController extends Controller
 
         ActivityLog::record('print_label', "Mencetak {$items->count()} label: {$name}", $bookId);
 
+        // Bawaan QR code (2D); ?type=1d untuk pemindai laser yang hanya membaca barcode garis
+        $qr = request()->query('type') !== '1d';
+
         return view('admin.labels.print', [
+            'qr' => $qr,
             'labels' => $items->map(fn (BookItem $item) => [
                 'code' => $item->code,
                 'title' => $item->book->title,
                 'location' => $item->location,
-                'barcode' => BarcodeImage::dataUri($item->code),
+                'barcode' => $qr ? BarcodeImage::qrDataUri($item->code) : BarcodeImage::dataUri($item->code),
             ]),
             'backUrl' => $backUrl,
         ]);
