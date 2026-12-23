@@ -26,7 +26,7 @@
                 <flux:card>
                     <flux:heading>{{ $list['title'] }}</flux:heading>
                     <div class="mt-3 overflow-x-auto">
-                        <table class="w-full text-left text-sm">
+                        <table data-datatable class="w-full text-left text-sm">
                             <thead>
                                 <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                                     <th class="py-2 pr-3 font-medium">{{ __('Kode') }}</th>
@@ -43,7 +43,7 @@
                                         </td>
                                         <td class="py-2 pr-3">{{ $row->book->title }}</td>
                                         <td class="py-2 pr-3">{{ $row->user->name }}</td>
-                                        <td class="whitespace-nowrap py-2 {{ $row->isOverdue() ? 'font-medium text-red-600 dark:text-red-400' : '' }}">
+                                        <td class="whitespace-nowrap py-2 {{ $row->isOverdue() ? 'font-medium text-red-600 dark:text-red-400' : '' }}" data-order="{{ $row->expires_at?->timestamp ?? 0 }}">
                                             {{ $row->expires_at->translatedFormat('d M, H:i') }}
                                             @if ($row->isOverdue())
                                                 <br>{{ __('Terlambat :days hari', ['days' => $row->daysLate()]) }}
@@ -60,4 +60,5 @@
             @endforeach
         </div>
     </div>
+    @include('partials.datatables')
 </x-layouts::app>

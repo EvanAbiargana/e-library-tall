@@ -71,6 +71,7 @@
                     }
 
                     body.innerHTML = await response.text();
+                    window.initDataTables(body, false);
                 } catch (error) {
                     body.innerHTML = @js(__('Detail buku gagal dimuat. Silakan coba lagi.'));
                 }

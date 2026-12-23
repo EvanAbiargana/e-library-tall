@@ -21,7 +21,7 @@ class StockOpnameController extends Controller
     public function index(): View
     {
         return view('manage.opname.index', [
-            'opnames' => StockOpname::with('starter:id,name')->latest('started_at')->latest('id')->paginate(10),
+            'opnames' => StockOpname::with('starter:id,name')->latest('started_at')->latest('id')->get(),
             'running' => StockOpname::running()->first(),
             'locations' => BookItem::query()
                 ->whereNotNull('location')->where('location', '!=', '')
@@ -87,8 +87,7 @@ class StockOpnameController extends Controller
             'rows' => $opname->rowsFor($filter)
                 ->with(['bookItem.book:id,title', 'scanner:id,name'])
                 ->orderBy('stock_opname_items.id')
-                ->paginate(25)
-                ->withQueryString(),
+                ->get(),
         ]);
     }
 

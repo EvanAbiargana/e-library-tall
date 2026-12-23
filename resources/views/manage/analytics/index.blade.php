@@ -106,7 +106,7 @@
             <flux:card class="lg:col-span-2">
                 <flux:heading>{{ __('Buku paling banyak diajukan') }}</flux:heading>
                 <div class="mt-4 overflow-x-auto">
-                    <table class="w-full text-left text-sm">
+                    <table data-datatable class="w-full text-left text-sm">
                         <thead>
                             <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                                 <th class="py-2 pr-3 font-medium">#</th>
@@ -286,7 +286,7 @@
                     __('Kondisi') => ['rows' => $itemConditions['conditions'], 'label' => fn (string $key) => \App\Models\BookItem::conditionLabel($key)],
                     __('Status') => ['rows' => $itemConditions['statuses'], 'label' => fn (string $key) => ucfirst($key)],
                 ] as $heading => $group)
-                    <table class="w-full text-left text-sm">
+                    <table data-datatable class="w-full text-left text-sm">
                         <thead>
                             <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                                 <th class="py-2 pr-3 font-medium">{{ $heading }}</th>
@@ -299,7 +299,7 @@
                                 <tr class="border-b border-zinc-200 dark:border-zinc-700">
                                     <td class="py-2 pr-3">{{ $group['label']($key) }}</td>
                                     <td class="py-2 pr-3 text-right">{{ $row['count'] }}</td>
-                                    <td class="py-2">
+                                    <td class="py-2" data-order="{{ $row['percent'] ?? -1 }}">
                                         <div class="flex items-center gap-2">
                                             <div class="h-2 flex-1 rounded bg-zinc-100 dark:bg-zinc-700">
                                                 <div class="h-2 rounded bg-zinc-500" style="width: {{ $row['percent'] ?? 0 }}%"></div>
@@ -319,7 +319,7 @@
             <flux:heading>{{ __('Buku dengan antrean tetapi stok habis') }}</flux:heading>
             <flux:text>{{ __('Pertimbangkan menambah eksemplar untuk buku-buku ini.') }}</flux:text>
             <div class="mt-4 overflow-x-auto">
-                <table class="w-full text-left text-sm">
+                <table data-datatable class="w-full text-left text-sm">
                     <thead>
                         <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                             <th class="py-2 pr-3 font-medium">{{ __('Buku') }}</th>
@@ -397,7 +397,7 @@
             <flux:card>
                 <flux:heading>{{ __('Peminjam teratas') }}</flux:heading>
                 <div class="mt-4 overflow-x-auto">
-                    <table class="w-full text-left text-sm">
+                    <table data-datatable class="w-full text-left text-sm">
                         <thead>
                             <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                                 <th class="py-2 pr-3 font-medium">#</th>
@@ -452,7 +452,7 @@
             <flux:heading>{{ __('Riwayat peminjaman anggota') }}</flux:heading>
             <flux:text>{{ __('Yang paling lama tidak meminjam tampil lebih dulu. Rutin = minimal :n peminjaman pada periode.', ['n' => \App\Support\MemberActivity::REGULAR_MIN_BORROWS]) }}</flux:text>
             <div class="mt-4 overflow-x-auto">
-                <table class="w-full text-left text-sm">
+                <table data-datatable class="w-full text-left text-sm">
                     <thead>
                         <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                             <th class="py-2 pr-3 font-medium">{{ __('Anggota') }}</th>
@@ -469,7 +469,7 @@
                                     <a class="font-medium underline" href="{{ route('manage.analytics.members.show', ['member' => $row['user']->id] + request()->only(['period', 'from', 'to'])) }}">{{ $row['user']->name }}</a>
                                     <flux:text size="sm">{{ $row['user']->email }}</flux:text>
                                 </td>
-                                <td class="py-2 pr-3">
+                                <td class="py-2 pr-3" data-order="{{ $row['last_borrowed_at']?->timestamp ?? 0 }}">
                                     @if ($row['last_borrowed_at'])
                                         <div>{{ $row['last_borrowed_at']->translatedFormat('d M Y') }}</div>
                                         <flux:text size="sm">{{ $row['last_borrowed_at']->diffForHumans() }}</flux:text>
@@ -528,7 +528,7 @@
                 <flux:card>
                     <flux:heading>{{ __('Buku paling banyak dibaca') }}</flux:heading>
                     <div class="mt-4 overflow-x-auto">
-                        <table class="w-full text-left text-sm">
+                        <table data-datatable class="w-full text-left text-sm">
                             <thead>
                                 <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                                     <th class="py-2 pr-3 font-medium">{{ __('Buku') }}</th>
@@ -559,7 +559,7 @@
                 <flux:card>
                     <flux:heading>{{ __('Pembaca teratas') }}</flux:heading>
                     <div class="mt-4 overflow-x-auto">
-                        <table class="w-full text-left text-sm">
+                        <table data-datatable class="w-full text-left text-sm">
                             <thead>
                                 <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                                     <th class="py-2 pr-3 font-medium">{{ __('Anggota') }}</th>
@@ -589,4 +589,5 @@
             </div>
         @endif
     </div>
+    @include('partials.datatables')
 </x-layouts::app>

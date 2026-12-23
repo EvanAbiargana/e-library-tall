@@ -36,8 +36,7 @@ class MemberController extends Controller
                 ->where('loans.user_id', $user->id)
                 ->with(['book' => fn ($book) => $book->withTrashed()->select('id', 'title'), 'bookItem:id,code'])
                 ->latest('loans.requested_at')->latest('loans.id')
-                ->paginate(15)
-                ->withQueryString(),
+                ->get(),
         ]);
     }
 }

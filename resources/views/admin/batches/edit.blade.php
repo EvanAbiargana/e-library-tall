@@ -37,7 +37,7 @@
             <flux:heading>{{ __('Isi batch') }}</flux:heading>
             <flux:text>{{ __('Jumlah eksemplar per judul. Untuk mengurangi jumlah, hapus eksemplarnya di halaman buku.') }}</flux:text>
 
-            <table class="mt-4 w-full text-left text-sm">
+            <table data-datatable class="mt-4 w-full text-left text-sm">
                 <thead>
                     <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                         <th class="py-2 pr-3 font-medium">{{ __('Buku') }}</th>
@@ -82,4 +82,5 @@
             </form>
         </flux:card>
     </div>
+    @include('partials.datatables')
 </x-layouts::app>

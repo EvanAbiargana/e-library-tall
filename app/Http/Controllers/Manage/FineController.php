@@ -32,8 +32,7 @@ class FineController extends Controller
                 ->where('name', 'like', "%{$search}%")
                 ->orWhere('email', 'like', "%{$search}%")))
             ->latest('loans.returned_at')
-            ->paginate(15)
-            ->withQueryString();
+            ->get();
 
         return view('manage.fines.index', [
             'fines' => $fines,

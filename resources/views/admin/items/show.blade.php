@@ -46,7 +46,7 @@
         <flux:card class="max-w-4xl">
             <flux:heading>{{ __('Riwayat status dan kondisi') }}</flux:heading>
             <div class="mt-4 overflow-x-auto">
-                <table class="w-full text-left text-sm">
+                <table data-datatable class="w-full text-left text-sm">
                     <thead>
                         <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                             <th class="py-2 pr-3 font-medium">{{ __('Waktu') }}</th>
@@ -58,7 +58,7 @@
                     <tbody>
                         @forelse ($item->logs as $log)
                             <tr class="border-b border-zinc-200 align-top dark:border-zinc-700">
-                                <td class="py-2 pr-3 whitespace-nowrap">{{ $log->created_at?->translatedFormat('d M Y, H:i') ?? '—' }}</td>
+                                <td class="py-2 pr-3 whitespace-nowrap" data-order="{{ $log->created_at?->timestamp ?? 0 }}">{{ $log->created_at?->translatedFormat('d M Y, H:i') ?? '—' }}</td>
                                 <td class="py-2 pr-3">
                                     {{ \App\Models\BookItemLog::eventLabel($log->event) }}
                                     @if ($log->loan?->user)
@@ -85,7 +85,7 @@
         <flux:card class="max-w-4xl">
             <flux:heading>{{ __('Riwayat peminjaman') }}</flux:heading>
             <div class="mt-4 overflow-x-auto">
-                <table class="w-full text-left text-sm">
+                <table data-datatable class="w-full text-left text-sm">
                     <thead>
                         <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                             <th class="py-2 pr-3 font-medium">{{ __('Peminjam') }}</th>
@@ -99,9 +99,9 @@
                         @forelse ($item->loans as $loan)
                             <tr class="border-b border-zinc-200 dark:border-zinc-700">
                                 <td class="py-2 pr-3">{{ $loan->user->name }}</td>
-                                <td class="py-2 pr-3">{{ $loan->requested_at?->translatedFormat('d M Y, H:i') ?? '—' }}</td>
-                                <td class="py-2 pr-3">{{ $loan->handed_over_at?->translatedFormat('d M Y, H:i') ?? '—' }}</td>
-                                <td class="py-2 pr-3">{{ $loan->returned_at?->translatedFormat('d M Y, H:i') ?? '—' }}</td>
+                                <td class="py-2 pr-3" data-order="{{ $loan->requested_at?->timestamp ?? 0 }}">{{ $loan->requested_at?->translatedFormat('d M Y, H:i') ?? '—' }}</td>
+                                <td class="py-2 pr-3" data-order="{{ $loan->handed_over_at?->timestamp ?? 0 }}">{{ $loan->handed_over_at?->translatedFormat('d M Y, H:i') ?? '—' }}</td>
+                                <td class="py-2 pr-3" data-order="{{ $loan->returned_at?->timestamp ?? 0 }}">{{ $loan->returned_at?->translatedFormat('d M Y, H:i') ?? '—' }}</td>
                                 <td class="py-2">{{ $stages[$loan->physicalStage()] ?? '—' }}</td>
                             </tr>
                         @empty
@@ -114,4 +114,5 @@
             </div>
         </flux:card>
     </div>
+    @include('partials.datatables')
 </x-layouts::app>

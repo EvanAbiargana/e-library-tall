@@ -111,7 +111,7 @@
         <flux:card>
             <flux:heading>{{ __('Riwayat peminjaman') }}</flux:heading>
             <div class="mt-3 overflow-x-auto">
-                <table class="w-full text-left text-sm">
+                <table data-datatable data-paging="true" data-page-length="15" data-searching="true" class="w-full text-left text-sm">
                     <thead>
                         <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                             <th class="py-2 pr-3 font-medium">{{ __('Buku') }}</th>
@@ -129,12 +129,12 @@
                                         <br><span class="font-mono text-zinc-500">{{ $loan->bookItem->code }}</span>
                                     @endif
                                 </td>
-                                <td class="whitespace-nowrap py-2 pr-3">{{ $loan->requested_at?->translatedFormat('d M Y, H:i') ?? '—' }}</td>
+                                <td class="whitespace-nowrap py-2 pr-3" data-order="{{ $loan->requested_at?->timestamp ?? 0 }}">{{ $loan->requested_at?->translatedFormat('d M Y, H:i') ?? '—' }}</td>
                                 <td class="py-2 pr-3">
                                     {{ ucfirst($loan->status) }}
                                     @include('manage.loans._stage', ['loan' => $loan])
                                 </td>
-                                <td class="py-2">@include('user.loans.fine', ['loan' => $loan])</td>
+                                <td class="py-2" data-order="{{ $loan->totalFine() }}">@include('user.loans.fine', ['loan' => $loan])</td>
                             </tr>
                         @empty
                             <tr><td colspan="4" class="py-4 text-zinc-500">{{ __('Anggota ini belum pernah mengajukan peminjaman.') }}</td></tr>
@@ -142,7 +142,7 @@
                     </tbody>
                 </table>
             </div>
-            <div class="mt-4">{{ $loans->links() }}</div>
         </flux:card>
     </div>
+    @include('partials.datatables')
 </x-layouts::app>

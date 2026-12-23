@@ -51,7 +51,7 @@
     <div>
         <flux:heading>{{ __('Eksemplar') }}</flux:heading>
         <div class="mt-2 overflow-x-auto">
-            <table class="w-full text-left text-sm">
+            <table data-datatable class="w-full text-left text-sm">
                 <thead>
                     <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                         <th class="py-2 pr-3 font-medium">{{ __('Kode') }}</th>
@@ -84,7 +84,7 @@
     <div>
         <flux:heading>{{ __('Peminjaman terakhir') }}</flux:heading>
         <div class="mt-2 overflow-x-auto">
-            <table class="w-full text-left text-sm">
+            <table data-datatable class="w-full text-left text-sm">
                 <thead>
                     <tr class="border-b border-zinc-200 text-zinc-500 dark:border-zinc-700">
                         <th class="py-2 pr-3 font-medium">{{ __('Peminjam') }}</th>
@@ -101,7 +101,7 @@
                             <td class="py-2 pr-3 font-mono">{{ $loan->bookItem?->code ?? '—' }}</td>
                             <td class="py-2 pr-3">{{ ucfirst($loan->status) }}</td>
                             <td class="py-2 pr-3">{{ $stages[$loan->physicalStage()] ?? '—' }}</td>
-                            <td class="py-2">{{ $loan->requested_at?->format('d M Y') ?? '—' }}</td>
+                            <td class="py-2" data-order="{{ $loan->requested_at?->timestamp ?? 0 }}">{{ $loan->requested_at?->format('d M Y') ?? '—' }}</td>
                         </tr>
                     @empty
                         <tr><td colspan="5" class="py-3 text-zinc-500">{{ __('Belum ada peminjaman.') }}</td></tr>
