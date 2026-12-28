@@ -62,45 +62,48 @@
             @if ($books->isEmpty())
                 <flux:text>{{ __('Buku tidak ditemukan.') }}</flux:text>
             @else
-                <div class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
                     @foreach ($books as $book)
-                        <flux:card class="flex min-w-0 flex-col gap-3 !p-3 sm:!p-6">
+                        <flux:card class="flex min-w-0 flex-row items-start gap-3 !p-3 sm:flex-col sm:items-stretch sm:!p-6">
                             @if ($book->cover)
                                 <img src="{{ asset('storage/'.$book->cover) }}" alt="Cover {{ $book->title }}"
-                                     class="aspect-[3/4] w-full rounded-lg object-cover">
+                                     class="aspect-[3/4] w-24 shrink-0 rounded-lg object-cover sm:w-full">
                             @else
-                                <div class="flex aspect-[3/4] w-full items-center justify-center rounded-lg bg-zinc-100 dark:bg-zinc-700">
+                                <div class="flex aspect-[3/4] w-24 shrink-0 items-center sm:w-full justify-center rounded-lg bg-zinc-100 dark:bg-zinc-700">
                                     <flux:icon.book-open class="size-10 text-zinc-400" />
                                 </div>
                             @endif
 
-                            <div class="flex flex-1 flex-col gap-1">
-                                <flux:heading class="line-clamp-2">{{ $book->title }}</flux:heading>
-                                <flux:text size="sm">{{ $book->author }}</flux:text>
-                                <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                    <flux:badge size="sm">{{ $book->category->name }}</flux:badge>
-                                    <flux:badge size="sm" color="zinc">{{ \App\Models\Book::typeLabel($book->type) }}</flux:badge>
-                                    @if ($book->year)
-                                        <flux:text size="sm">{{ $book->year }}</flux:text>
+                            {{-- HP: di samping cover. Layar lebih besar: di bawah cover --}}
+                            <div class="flex min-w-0 flex-1 flex-col gap-3">
+                                <div class="flex flex-1 flex-col gap-1">
+                                    <flux:heading class="line-clamp-2">{{ $book->title }}</flux:heading>
+                                    <flux:text size="sm">{{ $book->author }}</flux:text>
+                                    <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                        <flux:badge size="sm">{{ $book->category->name }}</flux:badge>
+                                        <flux:badge size="sm" color="zinc">{{ \App\Models\Book::typeLabel($book->type) }}</flux:badge>
+                                        @if ($book->year)
+                                            <flux:text size="sm">{{ $book->year }}</flux:text>
+                                        @endif
+                                    </div>
+                                    @php($available = $book->availableCount())
+                                    @if (! $book->hasPhysical())
+                                        <flux:badge size="sm" color="green" class="self-start !whitespace-normal sm:self-auto">{{ __('Digital, selalu tersedia') }}</flux:badge>
+                                    @elseif ($book->usable_items_count === 0)
+                                        <flux:badge size="sm" color="zinc" class="self-start sm:self-auto">{{ __('Belum ada eksemplar') }}</flux:badge>
+                                    @else
+                                        <flux:badge size="sm" :color="$available > 0 ? 'green' : 'red'" class="self-start sm:self-auto">
+                                            {{ __('Tersedia :available dari :total', ['available' => $available, 'total' => $book->usable_items_count]) }}
+                                        </flux:badge>
                                     @endif
                                 </div>
-                                @php($available = $book->availableCount())
-                                @if (! $book->hasPhysical())
-                                    <flux:badge size="sm" color="green" class="!whitespace-normal">{{ __('Digital, selalu tersedia') }}</flux:badge>
-                                @elseif ($book->usable_items_count === 0)
-                                    <flux:badge size="sm" color="zinc">{{ __('Belum ada eksemplar') }}</flux:badge>
-                                @else
-                                    <flux:badge size="sm" :color="$available > 0 ? 'green' : 'red'">
-                                        {{ __('Tersedia :available dari :total', ['available' => $available, 'total' => $book->usable_items_count]) }}
-                                    </flux:badge>
-                                @endif
+
+                                <flux:modal.trigger :name="'buku-'.$book->id">
+                                    <flux:button size="sm" icon="information-circle">{{ __('Detail') }}</flux:button>
+                                </flux:modal.trigger>
+
+                                @include('partials.book-action')
                             </div>
-
-                            <flux:modal.trigger :name="'buku-'.$book->id">
-                                <flux:button size="sm" icon="information-circle">{{ __('Detail') }}</flux:button>
-                            </flux:modal.trigger>
-
-                            @include('partials.book-action')
                         </flux:card>
                     @endforeach
                 </div>
