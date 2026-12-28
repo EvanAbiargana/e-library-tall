@@ -41,6 +41,10 @@ class LoanController extends Controller
                     return 'ok';
                 }
 
+                if ($loan->user->hasOverdueLoan()) {
+                    return 'overdue';
+                }
+
                 if (! $loan->approve(auth()->user(), (int) $data['duration_days'])) {
                     return 'no_stock';
                 }
@@ -58,8 +62,12 @@ class LoanController extends Controller
             return back()->with('error', __('Peminjaman ini sudah diproses sebelumnya.'));
         }
 
+        if ($result === 'overdue') {
+            return back()->with('error', __('Anggota ini masih punya buku yang terlambat dikembalikan.'));
+        }
+
         if ($result === 'no_stock') {
-            return back()->with('error', __('Tidak ada eksemplar yang bebas untuk buku ini. Tambah eksemplar atau tunggu peminjaman lain berakhir.'));
+            return back()->with('error', __('Eksemplar atau slot digital untuk buku ini sedang penuh. Tunggu peminjaman lain berakhir.'));
         }
 
         Log::info('loan.processed', ['loan_id' => $loan->id, 'action' => $data['action'], 'by' => auth()->id()]);
@@ -95,6 +103,7 @@ class LoanController extends Controller
             if (in_array($data['status'], ['pending', 'aktif'], true)
                 && Loan::where('user_id', $loan->user_id)
                     ->where('book_id', $loan->book_id)
+                    ->where('format', $loan->format)
                     ->whereIn('status', ['pending', 'aktif'])
                     ->whereKeyNot($loan->id)
                     ->exists()) {
@@ -123,7 +132,11 @@ class LoanController extends Controller
                 }
 
                 // Dari status lain menjadi aktif: ambil satu eksemplar bebas
-                if ($loan->status !== 'aktif' && $loan->book->hasPhysical()) {
+                if ($loan->status !== 'aktif' && $loan->format === 'digital' && ! $loan->book->claimDigitalSlot()) {
+                    return 'no_stock';
+                }
+
+                if ($loan->status !== 'aktif' && $loan->format === 'fisik') {
                     $item = $loan->book->claimFreeItem();
 
                     if (! $item) {

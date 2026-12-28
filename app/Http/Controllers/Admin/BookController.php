@@ -244,6 +244,7 @@ class BookController extends Controller
             'publisher' => ['nullable', 'string', 'max:255'],
             'year' => ['nullable', 'integer', 'digits:4', 'min:1900', 'max:'.date('Y')],
             'description' => ['nullable', 'string'],
+            'digital_slots' => ['sometimes', 'required', 'integer', 'min:1', 'max:1000'],
             'cover' => [$creating ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'file' => [$needsFile ? 'required' : 'nullable', 'file', 'mimes:pdf,epub', 'max:20480'],
         ];

@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Manage;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\Book;
 use App\Models\BookBatch;
 use App\Models\BookItem;
 use App\Models\Loan;
+use App\Models\Reservation;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -56,6 +58,10 @@ class WalkInLoanController extends Controller
                     return 'fine';
                 }
 
+                if ($member->hasOverdueLoan()) {
+                    return 'overdue';
+                }
+
                 // Eksemplar yang dipindai adalah buku fisik yang benar-benar dipegang anggota,
                 // jadi catatan pinjamnya harus memakai eksemplar itu, bukan pilihan sistem.
                 $item = BookItem::with('book')->where('code', $code)->lockForUpdate()->first();
@@ -88,8 +94,12 @@ class WalkInLoanController extends Controller
                     return 'max';
                 }
 
-                if ($activeLoans()->where('book_id', $book->id)->exists()) {
+                if ($activeLoans()->where('book_id', $book->id)->where('format', 'fisik')->exists()) {
                     return 'dup';
+                }
+
+                if (Reservation::blocks(Book::withStock()->findOrFail($book->id), 'fisik', $member->id)) {
+                    return 'queued';
                 }
 
                 $days = (int) $data['duration_days'];
@@ -97,6 +107,7 @@ class WalkInLoanController extends Controller
                 $loan = Loan::create([
                     'user_id' => $member->id,
                     'book_id' => $book->id,
+                    'format' => 'fisik',
                     'book_item_id' => $item->id,
                     'status' => 'aktif',
                     'duration_days' => $days,
@@ -107,6 +118,8 @@ class WalkInLoanController extends Controller
                     'handed_over_at' => now(),
                     'expires_at' => now()->addDays($days),
                 ]);
+
+                Reservation::where('user_id', $member->id)->where('book_id', $book->id)->where('format', 'fisik')->delete();
 
                 ActivityLog::record(
                     'walk_in_loan',
@@ -134,6 +147,8 @@ class WalkInLoanController extends Controller
 
         $failure = match ($result) {
             'fine' => __('Anggota ini masih punya denda belum lunas :amount. Denda harus dilunasi dulu.', ['amount' => BookBatch::formatRupiah($unpaidFine)]),
+            'overdue' => __('Anggota ini masih punya buku yang terlambat dikembalikan.'),
+            'queued' => __('Buku ini sudah diantre anggota lain.'),
             'max' => __('Anggota ini sudah memiliki maksimal 3 peminjaman aktif/pending.'),
             'dup' => __('Anggota ini sudah meminjam atau mengajukan buku yang sama.'),
             'digital' => __('Buku digital tidak bisa dipinjam lewat meja petugas. Pindai buku yang punya eksemplar fisik.'),

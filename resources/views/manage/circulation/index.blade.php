@@ -43,8 +43,8 @@
                                         </td>
                                         <td class="py-2 pr-3">{{ $row->book->title }}</td>
                                         <td class="py-2 pr-3">{{ $row->user->name }}</td>
-                                        <td class="whitespace-nowrap py-2 {{ $row->isOverdue() ? 'font-medium text-red-600 dark:text-red-400' : '' }}" data-order="{{ $row->expires_at?->timestamp ?? 0 }}">
-                                            {{ $row->expires_at->translatedFormat('d M, H:i') }}
+                                        <td class="whitespace-nowrap py-2 {{ $row->isOverdue() ? 'font-medium text-red-600 dark:text-red-400' : '' }}" data-order="{{ ($row->isReserved() ? $row->pickup_deadline : $row->expires_at)?->timestamp ?? 0 }}">
+                                            {{ ($row->isReserved() ? ($row->pickup_deadline ?? $row->expires_at) : $row->expires_at)->translatedFormat('d M, H:i') }}
                                             @if ($row->isOverdue())
                                                 <br>{{ __('Terlambat :days hari', ['days' => $row->daysLate()]) }}
                                             @endif

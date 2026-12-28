@@ -28,6 +28,9 @@
             </flux:select.option>
         @endforeach
     </flux:select>
+    <flux:input name="digital_slots" type="number" min="1" max="1000" label="{{ __('Slot digital') }}"
+                description="{{ __('Jumlah pembaca online bersamaan. Diabaikan untuk buku fisik.') }}"
+                :value="old('digital_slots', $book->digital_slots ?? 3)" />
     <flux:textarea name="description" label="{{ __('Deskripsi') }}" rows="3">{{ old('description', $book->description ?? '') }}</flux:textarea>
 
     @unless (isset($book))

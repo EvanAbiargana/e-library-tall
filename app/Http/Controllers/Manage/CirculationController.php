@@ -51,6 +51,10 @@ class CirculationController extends Controller
                 return 'invalid';
             }
 
+            if ($loan->user->hasOverdueLoan()) {
+                return 'overdue';
+            }
+
             // Lama pinjam dihitung sejak buku diserahkan, bukan sejak disetujui
             $loan->update([
                 'handed_over_at' => now(),
@@ -63,6 +67,10 @@ class CirculationController extends Controller
 
             return 'ok';
         });
+
+        if ($result === 'overdue') {
+            return back()->with('error', __('Anggota ini masih punya buku yang terlambat dikembalikan.'));
+        }
 
         if ($result === 'invalid') {
             return back()->with('error', __('Peminjaman ini tidak bisa diserahkan. Mungkin sudah diserahkan, sudah berakhir, atau bukan buku fisik.'));

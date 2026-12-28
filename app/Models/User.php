@@ -76,6 +76,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Masih memegang buku fisik yang sudah lewat jatuh tempo.
+     */
+    public function hasOverdueLoan(): bool
+    {
+        return $this->loans()->borrowed()->where('loans.expires_at', '<', now())->exists();
+    }
+
+    /**
      * Total denda yang sudah tercatat (buku sudah kembali atau hilang) tetapi belum dilunasi.
      */
     public function unpaidFineTotal(): int

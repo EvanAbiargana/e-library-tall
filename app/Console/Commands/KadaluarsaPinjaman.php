@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Loan;
+use App\Models\Reservation;
 use Illuminate\Console\Command;
 
 /**
@@ -19,6 +20,7 @@ class KadaluarsaPinjaman extends Command
     public function handle(): int
     {
         $count = Loan::expireOverdue();
+        Reservation::sync();
 
         $this->info("{$count} peminjaman ditandai kadaluarsa.");
 

@@ -63,6 +63,7 @@ class LoansDataTable extends DataTable
             Column::computed('checkbox')->title('')->orderable(false)->searchable(false)->width(30),
             Column::make('user.name')->title(__('Peminjam')),
             Column::make('book.title')->title(__('Buku')),
+            Column::make('format')->title(__('Format')),
             Column::make('status')->title(__('status')),
             Column::make('duration_days')->title(__('Durasi (hari)')),
             Column::make('approver.name')->title(__('Disetujui oleh'))->defaultContent('—'),

@@ -48,7 +48,7 @@ test('a physical-only book has no online reader', function () {
         ->assertRedirect(route('my-loans.index'))
         ->assertSessionHas('error');
 
-    $this->get(route('read.stream', $loan))->assertNotFound();
+    $this->get(route('read.stream', $loan))->assertForbidden();
 });
 
 test('analytics do not list a digital book as out of stock', function () {
