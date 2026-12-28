@@ -51,6 +51,9 @@
                         <flux:sidebar.item icon="archive-box" :href="route('admin.batches.index')" :current="request()->routeIs('admin.batches.*')">
                             {{ __('Batch Pembelian') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="cog-6-tooth" :href="route('admin.settings.edit')" :current="request()->routeIs('admin.settings.*')">
+                            {{ __('Pengaturan') }}
+                        </flux:sidebar.item>
                         <flux:sidebar.item icon="clipboard-document-list" :href="route('admin.activity-logs.index')" :current="request()->routeIs('admin.activity-logs.*')">
                             {{ __('Log Aktivitas') }}
                         </flux:sidebar.item>
@@ -60,6 +63,7 @@
                         <flux:sidebar.item icon="bookmark" :href="route('my-loans.index')" :current="request()->routeIs('my-loans.*', 'read.*')">
                             {{ __('Pinjaman Saya') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="identification" :href="route('my-card')">{{ __('Kartu Anggota') }}</flux:sidebar.item>
                         @php($unreadNotifications = auth()->user()->unreadNotifications()->count())
                         <flux:sidebar.item icon="bell" :href="route('notifications.index')" :current="request()->routeIs('notifications.*')" :badge="$unreadNotifications ?: null" badge-color="amber">
                             {{ __('Notifikasi') }}

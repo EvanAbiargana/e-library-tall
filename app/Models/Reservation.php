@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Notifications\ReservationAvailable;
+use App\Support\LibrarySettings;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -87,7 +88,7 @@ class Reservation extends Model
                     continue;
                 }
 
-                $reservation->update(['hold_until' => now()->addWeekdays((int) config('library.pickup_days'))->endOfDay()]);
+                $reservation->update(['hold_until' => LibrarySettings::addOpenDays(now(), (int) config('library.pickup_days'))]);
                 $reservation->user->notify(new ReservationAvailable($reservation));
             }
         }

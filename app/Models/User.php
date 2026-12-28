@@ -35,6 +35,9 @@ use Illuminate\Support\Str;
     'phone',
     'address',
     'is_active',
+    'member_no',
+    'class_name',
+    'member_type',
 ])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable
@@ -53,6 +56,31 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function maxLoans(): int
+    {
+        return (int) config('library.max_loans.'.($this->member_type ?? 'siswa'), 3);
+    }
+
+    /**
+     * Isi QR di kartu anggota: NIS/NIP, atau nomor cadangan dari id.
+     */
+    public function cardCode(): string
+    {
+        return $this->member_no ?: sprintf('AGT-%05d', $this->id);
+    }
+
+    public static function findByCardCode(string $code): ?self
+    {
+        $code = trim($code);
+        $member = static::where('member_no', $code)->first();
+
+        if (! $member && preg_match('/^AGT-(\d+)$/i', $code, $match)) {
+            $member = static::whereNull('member_no')->find((int) $match[1]);
+        }
+
+        return $member;
     }
 
     /**

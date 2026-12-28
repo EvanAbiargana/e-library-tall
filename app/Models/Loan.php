@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\LibrarySettings;
 use Carbon\CarbonInterface;
 use Database\Factories\LoanFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -72,7 +73,7 @@ class Loan extends Model
         static::saving(function (Loan $loan) {
             if ($loan->isDirty('status') && $loan->status === 'aktif' && $loan->book_item_id !== null
                 && $loan->handed_over_at === null && ! $loan->isDirty('pickup_deadline')) {
-                $loan->pickup_deadline = now()->addWeekdays((int) config('library.pickup_days'))->endOfDay();
+                $loan->pickup_deadline = LibrarySettings::addOpenDays(now(), (int) config('library.pickup_days'));
             }
         });
 
@@ -284,7 +285,12 @@ class Loan extends Model
 
         $days = max(1, (int) ceil($this->expires_at->diffInHours($returnedAt, true) / 24));
 
-        return $days * (int) config('library.fine.late_per_day');
+        // Hari libur yang jatuh dalam masa terlambat tidak didenda
+        $holidays = collect(range(1, $days))
+            ->filter(fn (int $n) => LibrarySettings::isHoliday($this->expires_at->copy()->addDays($n)))
+            ->count();
+
+        return ($days - $holidays) * (int) config('library.fine.late_per_day');
     }
 
     /**

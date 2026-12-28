@@ -26,6 +26,13 @@
         </flux:select>
     @endif
 
+    <flux:input name="member_no" label="{{ __('NIS / NIP') }}" :value="old('member_no', $user->member_no ?? '')" />
+    <flux:input name="class_name" label="{{ __('Kelas') }}" :value="old('class_name', $user->class_name ?? '')" />
+    <flux:select name="member_type" label="{{ __('Jenis anggota') }}">
+        @foreach (['siswa' => __('Siswa'), 'guru' => __('Guru')] as $value => $label)
+            <flux:select.option value="{{ $value }}" :selected="old('member_type', $user->member_type ?? 'siswa') === $value">{{ $label }}</flux:select.option>
+        @endforeach
+    </flux:select>
     <flux:input name="phone" type="tel" label="{{ __('Telepon') }}" :value="old('phone', $user->phone ?? '')" required />
     <flux:textarea name="address" label="{{ __('Alamat') }}" rows="2" required>{{ old('address', $user->address ?? '') }}</flux:textarea>
 

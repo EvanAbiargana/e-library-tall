@@ -33,6 +33,11 @@ class WalkInLoanController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        // Kartu anggota yang dipindai menentukan peminjam
+        if ($request->filled('member_code')) {
+            $request->merge(['user_id' => User::findByCardCode($request->string('member_code')->toString())?->id]);
+        }
+
         $data = $request->validate([
             'user_id' => ['required', Rule::exists('users', 'id')->where(
                 fn ($query) => $query->where('role', 'user')->where('is_active', true)->whereNull('deleted_at')
@@ -90,7 +95,7 @@ class WalkInLoanController extends Controller
 
                 $activeLoans = fn () => $member->loans()->whereIn('status', ['pending', 'aktif']);
 
-                if ($activeLoans()->count() >= 3) {
+                if ($activeLoans()->count() >= $member->maxLoans()) {
                     return 'max';
                 }
 
@@ -149,7 +154,7 @@ class WalkInLoanController extends Controller
             'fine' => __('Anggota ini masih punya denda belum lunas :amount. Denda harus dilunasi dulu.', ['amount' => BookBatch::formatRupiah($unpaidFine)]),
             'overdue' => __('Anggota ini masih punya buku yang terlambat dikembalikan.'),
             'queued' => __('Buku ini sudah diantre anggota lain.'),
-            'max' => __('Anggota ini sudah memiliki maksimal 3 peminjaman aktif/pending.'),
+            'max' => __('Anggota ini sudah mencapai batas peminjaman aktif/pending.'),
             'dup' => __('Anggota ini sudah meminjam atau mengajukan buku yang sama.'),
             'digital' => __('Buku digital tidak bisa dipinjam lewat meja petugas. Pindai buku yang punya eksemplar fisik.'),
             'unknown' => __('Kode eksemplar :code tidak ditemukan. Periksa barcode atau ketik ulang kodenya.', ['code' => $code]),
