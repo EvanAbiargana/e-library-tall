@@ -68,7 +68,7 @@ class MyLoanController extends Controller
 
                 $activeLoans = fn () => $user->loans()->whereIn('status', ['pending', 'aktif']);
 
-                if ($activeLoans()->count() >= 3) {
+                if ($activeLoans()->count() >= $user->maxLoans()) {
                     return 'max';
                 }
                 $book = Book::withStock()->findOrFail((int) $data['book_id']);
@@ -106,7 +106,7 @@ class MyLoanController extends Controller
         return match ($result) {
             'fine' => back()->with('error', __('Anda masih punya denda belum lunas :amount. Lunasi dulu ke petugas sebelum meminjam lagi.', ['amount' => BookBatch::formatRupiah($unpaidFine)])),
             'overdue' => back()->with('error', __('Anda masih punya buku yang terlambat dikembalikan. Kembalikan dulu sebelum meminjam lagi.')),
-            'max' => back()->with('error', __('Anda sudah memiliki maksimal 3 peminjaman aktif/pending.')),
+            'max' => back()->with('error', __('Anda sudah memiliki maksimal :max peminjaman aktif/pending.', ['max' => $user->maxLoans()])),
             'dup' => back()->with('error', __('Anda sudah mengajukan peminjaman buku ini.')),
             'no_stock' => back()->with('error', __('Format yang dipilih sedang penuh atau tidak tersedia. Silakan coba lagi nanti.')),
             default => back()->with('success', __('Pengajuan terkirim. Tunggu persetujuan petugas.')),

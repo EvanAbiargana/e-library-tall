@@ -6,6 +6,9 @@
             <flux:button size="xs" icon="arrow-uturn-left" type="submit" title="{{ __('Pulihkan') }}" />
         </form>
     @else
+    @if ($user->role === 'user' && ! $user->trashed())
+        <flux:button size="xs" :href="route('manage.members.card', $user)">{{ __('Kartu') }}</flux:button>
+    @endif
     <flux:button size="xs" icon="pencil-square" :href="route('admin.users.edit', $user)" title="Edit" />
 
     @unless ($user->is(auth()->user()))

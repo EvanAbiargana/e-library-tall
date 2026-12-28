@@ -6,14 +6,19 @@
 
         <flux:callout icon="information-circle">
             <flux:callout.text>
-                {{ __('Untuk anggota yang datang tanpa gadget. Peminjaman langsung aktif dan buku fisik dianggap diserahkan saat ini juga. Aturan yang sama berlaku: maksimal 3 peminjaman dan tidak boleh ada denda belum lunas.') }}
+                {{ __('Untuk anggota yang datang tanpa gadget. Peminjaman langsung aktif dan buku fisik dianggap diserahkan saat ini juga. Aturan yang sama berlaku: batas pinjaman sesuai jenis anggota dan tidak boleh ada denda belum lunas.') }}
             </flux:callout.text>
         </flux:callout>
 
         <form method="POST" action="{{ route('manage.walk-in.store') }}" class="flex max-w-xl flex-col gap-4">
             @csrf
 
-            <flux:select name="user_id" id="user_id" label="{{ __('Peminjam') }}" required>
+            <div>
+                <flux:input name="member_code" id="member_code" label="{{ __('Pindai kartu anggota') }}" :value="old('member_code')" autocomplete="off" icon="qr-code" />
+                <x-scan-button field="member_code" class="mt-2" />
+            </div>
+
+            <flux:select name="user_id" id="user_id" label="{{ __('Atau pilih peminjam') }}">
                 <flux:select.option value="">{{ __('Pilih peminjam') }}</flux:select.option>
                 @foreach ($members as $member)
                     <flux:select.option value="{{ $member->id }}" :selected="(int) old('user_id') === $member->id">
@@ -56,12 +61,19 @@
         document.getElementById('item_code')?.addEventListener('keydown', (event) => {
             const member = document.getElementById('user_id');
 
-            if (event.key === 'Enter' && member && ! member.value) {
+            if (event.key === 'Enter' && member && ! member.value && ! document.getElementById('member_code').value) {
                 event.preventDefault();
                 member.focus();
             }
         });
 
-        document.getElementById('item_code')?.focus();
+        document.getElementById('member_code')?.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                document.getElementById('item_code').focus();
+            }
+        });
+
+        document.getElementById('member_code')?.focus();
     </script>
 </x-layouts::app>

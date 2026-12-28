@@ -10,6 +10,13 @@ return [
     // Berapa kali satu pinjaman boleh diperpanjang
     'max_renewals' => 1,
 
+    // Batas pinjaman aktif/pending menurut jenis anggota
+    'max_loans' => ['siswa' => 3, 'guru' => 5],
+
+    // Tanggal libur (Y-m-d): dilewati saat menghitung batas ambil dan denda keterlambatan
+    'holidays' => [],
+    'open_saturday' => false,
+
     /*
     | Denda peminjaman buku fisik (rupiah).
     | late_per_day  : denda per hari keterlambatan (dibulatkan ke atas).

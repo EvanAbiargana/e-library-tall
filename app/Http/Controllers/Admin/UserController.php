@@ -31,6 +31,9 @@ class UserController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'member_no' => ['nullable', 'string', 'max:30', 'unique:users,member_no'],
+            'class_name' => ['nullable', 'string', 'max:30'],
+            'member_type' => ['sometimes', 'required', 'in:siswa,guru'],
             'role' => ['required', Rule::in(['admin', 'petugas', 'user'])],
             'phone' => ['required', 'string', 'max:20'],
             'address' => ['required', 'string', 'max:500'],
@@ -64,6 +67,9 @@ class UserController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user)],
+            'member_no' => ['nullable', 'string', 'max:30', Rule::unique('users', 'member_no')->ignore($user)],
+            'class_name' => ['nullable', 'string', 'max:30'],
+            'member_type' => ['sometimes', 'required', 'in:siswa,guru'],
             'role' => ['required', Rule::in(['admin', 'petugas', 'user'])],
             'phone' => ['required', 'string', 'max:20'],
             'address' => ['required', 'string', 'max:500'],

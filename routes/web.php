@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\BookController;
 use App\Http\Controllers\Admin\BookItemController;
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\ItemLabelController;
+use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\User\MyLoanController;
 use App\Http\Controllers\User\ReadController;
 use App\Http\Controllers\User\ReservationController;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -37,6 +39,7 @@ Route::middleware('auth')->prefix('notifications')->name('notifications.')->grou
 });
 
 Route::middleware(['auth', 'role:user'])->group(function () {
+    Route::get('my-card', fn () => view('member-card', ['member' => auth()->user()]))->name('my-card');
     Route::post('my-loans/{loan}/renew', [MyLoanController::class, 'renew'])->name('my-loans.renew');
     Route::post('reservations', [ReservationController::class, 'store'])->name('reservations.store');
     Route::delete('reservations/{reservation}', [ReservationController::class, 'destroy'])->name('reservations.destroy');
@@ -52,6 +55,7 @@ Route::middleware(['auth', 'role:admin,petugas'])
     ->prefix('manage')
     ->name('manage.')
     ->group(function () {
+        Route::get('members/{user}/card', fn (User $user) => view('member-card', ['member' => $user]))->name('members.card');
         Route::resource('loans', LoanController::class)->only(['index', 'update']);
         Route::get('walk-in', [WalkInLoanController::class, 'create'])->name('walk-in.create');
         Route::post('walk-in', [WalkInLoanController::class, 'store'])->name('walk-in.store');
@@ -97,6 +101,8 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('books/{book}/labels', [ItemLabelController::class, 'book'])->name('books.labels');
         Route::get('batches/{batch}/labels', [ItemLabelController::class, 'batch'])->name('batches.labels');
         Route::get('items/{item}/label', [ItemLabelController::class, 'item'])->name('items.label');
+        Route::get('settings', [SettingController::class, 'edit'])->name('settings.edit');
+        Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
         Route::get('activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
         Route::get('loans/{loan}/override', [LoanController::class, 'overrideForm'])->name('loans.override.form');
         Route::put('loans/{loan}/override', [LoanController::class, 'override'])->name('loans.override');
