@@ -85,12 +85,13 @@ test('borrow button is shown to a member when a copy is free', function () {
 });
 
 test('borrow button is hidden when a book has no free copy', function () {
-    $book = Book::factory()->create();
+    $book = Book::factory()->physicalOnly()->create();
     $item = BookItem::factory()->for($book)->create();
     Loan::factory()->active()->forItem($item)->create();
 
     $this->actingAs(User::factory()->create())
         ->get(route('home'))
         ->assertSee('0 of 1 available')
-        ->assertDontSee('name="book_id"', false);
+        ->assertDontSee('action="'.route('my-loans.store').'"', false)
+        ->assertSee(route('reservations.store'));
 });

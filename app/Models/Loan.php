@@ -17,6 +17,7 @@ use InvalidArgumentException;
  * @property Carbon|null $expires_at
  * @property Carbon|null $handed_over_at
  * @property Carbon|null $returned_at
+ * @property CarbonInterface|null $pickup_deadline
  * @property Carbon|null $lost_at
  * @property Carbon|null $fine_paid_at
  * @property Carbon|null $last_reminded_at
@@ -37,13 +38,14 @@ class Loan extends Model
     /** Ekspresi SQL untuk total denda satu peminjaman (terlambat + rusak + hilang). */
     public const FINE_SQL = 'loans.fine_late + loans.fine_damage + loans.fine_lost';
 
-    protected $fillable = ['user_id', 'book_id', 'book_item_id', 'status', 'duration_days', 'approved_by', 'requested_at', 'approved_at', 'expires_at', 'handed_over_at', 'handed_over_by', 'returned_at', 'returned_by', 'lost_at', 'fine_late', 'fine_damage', 'fine_lost', 'fine_paid_at', 'fine_paid_by', 'last_reminded_at'];
+    protected $fillable = ['renew_count', 'pickup_deadline', 'format', 'user_id', 'book_id', 'book_item_id', 'status', 'duration_days', 'approved_by', 'requested_at', 'approved_at', 'expires_at', 'handed_over_at', 'handed_over_by', 'returned_at', 'returned_by', 'lost_at', 'fine_late', 'fine_damage', 'fine_lost', 'fine_paid_at', 'fine_paid_by', 'last_reminded_at'];
 
     protected function casts(): array
     {
         return [
             'requested_at' => 'datetime',
             'approved_at' => 'datetime',
+            'pickup_deadline' => 'datetime',
             'expires_at' => 'datetime',
             'handed_over_at' => 'datetime',
             'returned_at' => 'datetime',
@@ -58,6 +60,22 @@ class Loan extends Model
 
     protected static function booted(): void
     {
+        // Format yang tidak disebut mengikuti jenis bukunya
+        static::creating(function (Loan $loan) {
+            if (! $loan->getAttribute('format')) {
+                $type = Book::withTrashed()->whereKey($loan->book_id)->value('type');
+                $loan->format = $loan->book_item_id === null && $type === 'digital' ? 'digital' : 'fisik';
+            }
+        });
+
+        // Batas ambil dihitung setiap kali pinjaman fisik menjadi aktif dan bukunya belum diserahkan
+        static::saving(function (Loan $loan) {
+            if ($loan->isDirty('status') && $loan->status === 'aktif' && $loan->book_item_id !== null
+                && $loan->handed_over_at === null && ! $loan->isDirty('pickup_deadline')) {
+                $loan->pickup_deadline = now()->addWeekdays((int) config('library.pickup_days'))->endOfDay();
+            }
+        });
+
         // Eksemplar harus milik buku yang dipinjam. Database tidak bisa menjaga ini dengan
         // foreign key biasa, jadi dicek di sini setiap kali eksemplarnya dipasang atau diganti.
         static::saving(function (Loan $loan) {
@@ -111,7 +129,11 @@ class Loan extends Model
     {
         $item = null;
 
-        if ($this->book->hasPhysical()) {
+        if ($this->format === 'digital') {
+            if (! $this->book->claimDigitalSlot()) {
+                return false;
+            }
+        } else {
             $item = $this->book->claimFreeItem();
 
             if (! $item) {
@@ -137,7 +159,10 @@ class Loan extends Model
     public function scopeRunning(Builder $query): Builder
     {
         return $query->where('loans.status', 'aktif')->where(
-            fn (Builder $running) => $running->where('loans.expires_at', '>', now())
+            fn (Builder $running) => $running->where(fn (Builder $valid) => $valid->where('loans.expires_at', '>', now())
+                ->where(fn (Builder $pickup) => $pickup->whereNull('loans.pickup_deadline')
+                    ->orWhereNotNull('loans.handed_over_at')
+                    ->orWhere('loans.pickup_deadline', '>', now())))
                 // Buku fisik yang sudah diserahkan tetap memegang eksemplar sampai dikembalikan, juga saat terlambat
                 ->orWhere(fn (Builder $held) => $held->whereNotNull('loans.handed_over_at')->whereNull('loans.returned_at'))
         );
@@ -154,7 +179,9 @@ class Loan extends Model
         return $query->where('loans.status', 'aktif')
             ->whereNotNull('loans.book_item_id')
             ->whereNull('loans.handed_over_at')
-            ->where('loans.expires_at', '>', now());
+            ->where('loans.expires_at', '>', now())
+            ->where(fn (Builder $pickup) => $pickup->whereNull('loans.pickup_deadline')
+                ->orWhere('loans.pickup_deadline', '>', now()));
     }
 
     /**
@@ -200,7 +227,13 @@ class Loan extends Model
     public static function expireOverdue(): int
     {
         // Buku fisik yang sudah diserahkan tidak otomatis berakhir: eksemplarnya baru bebas setelah dikembalikan
-        return static::where('status', 'aktif')
+        // Tidak diambil sampai batasnya: akses berakhir sekarang dan eksemplarnya bebas
+        $missed = static::where('status', 'aktif')
+            ->whereNull('handed_over_at')
+            ->where('pickup_deadline', '<', now())
+            ->update(['status' => 'kadaluarsa', 'expires_at' => now()]);
+
+        return $missed + static::where('status', 'aktif')
             ->where('expires_at', '<', now())
             ->whereNull('handed_over_at')
             ->update(['status' => 'kadaluarsa']);
@@ -211,7 +244,8 @@ class Loan extends Model
         return $this->status === 'aktif'
             && $this->book_item_id !== null
             && $this->handed_over_at === null
-            && (bool) $this->expires_at?->isFuture();
+            && (bool) $this->expires_at?->isFuture()
+            && ! $this->pickup_deadline?->isPast();
     }
 
     public function isBorrowed(): bool
@@ -320,9 +354,23 @@ class Loan extends Model
         };
     }
 
+    /**
+     * Bisa diperpanjang: sedang dipegang/dibaca, belum terlambat, jatah masih ada,
+     * tidak ada yang mengantre, dan anggota tidak punya tunggakan.
+     */
+    public function canRenew(): bool
+    {
+        return ($this->isBorrowed() || $this->isReadable())
+            && (bool) $this->expires_at?->isFuture()
+            && (int) $this->renew_count < (int) config('library.max_renewals')
+            && ! Reservation::query()->where('book_id', $this->book_id)->where('format', $this->format)->exists()
+            && ! $this->user?->hasOverdueLoan()
+            && (int) $this->user?->unpaidFineTotal() === 0;
+    }
+
     public function isReadable(): bool
     {
-        return $this->status === 'aktif' && (bool) $this->expires_at?->isFuture();
+        return $this->format === 'digital' && $this->status === 'aktif' && (bool) $this->expires_at?->isFuture();
     }
 
     public function scopeFilterReport(Builder $query, ?string $status, ?string $from, ?string $to): Builder

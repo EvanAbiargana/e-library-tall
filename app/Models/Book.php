@@ -16,6 +16,7 @@ use Illuminate\Support\Collection;
  * @property Carbon|null $deleted_at
  * @property-read int|null $usable_items_count  diisi oleh scope withStock()
  * @property-read int|null $free_items_count    diisi oleh scope withStock()
+ * @property-read int|null $running_digital_count  diisi oleh scope withStock()
  */
 class Book extends Model
 {
@@ -24,7 +25,7 @@ class Book extends Model
 
     public const TYPES = ['fisik', 'digital', 'keduanya'];
 
-    protected $fillable = ['category_id', 'title', 'author', 'isbn', 'type', 'publisher', 'year', 'description', 'cover', 'file_path', 'file_type'];
+    protected $fillable = ['digital_slots', 'category_id', 'title', 'author', 'isbn', 'type', 'publisher', 'year', 'description', 'cover', 'file_path', 'file_type'];
 
     protected static function booted(): void
     {
@@ -102,6 +103,7 @@ class Book extends Model
         return $query->withCount([
             'items as usable_items_count' => fn ($q) => $q->usable(),
             'items as free_items_count' => fn ($q) => $q->free(),
+            'loans as running_digital_count' => fn ($q) => $q->running()->where('loans.format', 'digital'),
         ]);
     }
 
@@ -137,12 +139,46 @@ class Book extends Model
     }
 
     /**
-     * Buku digital selalu tersedia. Buku yang punya eksemplar fisik butuh eksemplar bebas.
-     * Panggil lewat query yang memakai scopeWithStock().
+     * Sisa akses digital. Panggil lewat query yang memakai scopeWithStock().
      */
+    public function freeDigitalSlots(): int
+    {
+        return max(0, (int) $this->digital_slots - (int) $this->running_digital_count);
+    }
+
+    /**
+     * Apakah format ini bisa dipinjam sekarang. Panggil lewat query yang memakai scopeWithStock().
+     */
+    public function canBorrow(string $format): bool
+    {
+        return $format === 'digital'
+            ? $this->hasDigital() && $this->freeDigitalSlots() > 0
+            : $this->hasPhysical() && $this->availableCount() > 0;
+    }
+
     public function isAvailable(): bool
     {
-        return ! $this->hasPhysical() || $this->availableCount() > 0;
+        return $this->canBorrow('fisik') || $this->canBorrow('digital');
+    }
+
+    /**
+     * @return HasMany<Reservation, $this>
+     */
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(Reservation::class);
+    }
+
+    /**
+     * Kunci baris buku lalu cek slot digital. Panggil di dalam DB::transaction().
+     */
+    public function claimDigitalSlot(): bool
+    {
+        Loan::expireOverdue();
+        $book = static::whereKey($this->id)->lockForUpdate()->first();
+
+        return $book !== null && $book->hasDigital()
+            && Loan::query()->running()->where('book_id', $book->id)->where('loans.format', 'digital')->count() < (int) $book->digital_slots;
     }
 
     public function claimFreeItem(): ?BookItem

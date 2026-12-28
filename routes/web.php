@@ -22,6 +22,7 @@ use App\Http\Controllers\Manage\WalkInLoanController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\User\MyLoanController;
 use App\Http\Controllers\User\ReadController;
+use App\Http\Controllers\User\ReservationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
@@ -36,6 +37,9 @@ Route::middleware('auth')->prefix('notifications')->name('notifications.')->grou
 });
 
 Route::middleware(['auth', 'role:user'])->group(function () {
+    Route::post('my-loans/{loan}/renew', [MyLoanController::class, 'renew'])->name('my-loans.renew');
+    Route::post('reservations', [ReservationController::class, 'store'])->name('reservations.store');
+    Route::delete('reservations/{reservation}', [ReservationController::class, 'destroy'])->name('reservations.destroy');
     Route::resource('my-loans', MyLoanController::class)
         ->only(['index', 'store', 'destroy'])
         ->parameters(['my-loans' => 'loan']);

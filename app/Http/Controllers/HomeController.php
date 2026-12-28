@@ -10,7 +10,7 @@ class HomeController extends Controller
 {
     public function index(Request $request)
     {
-        $books = Book::with('category:id,name')
+        $books = Book::with(['category:id,name', 'reservations'])
             ->withStock()
             ->when($request->search, fn ($q, $s) => $q->where(
                 fn ($w) => $w->where('title', 'like', "%{$s}%")->orWhere('author', 'like', "%{$s}%")->orWhere('isbn', 'like', "%{$s}%")
@@ -20,18 +20,20 @@ class HomeController extends Controller
             ->paginate(12)
             ->withQueryString();
 
-        $myLoanBookIds = [];
+        $myLoanFormats = [];
         if (auth()->check() && auth()->user()->role === 'user') {
-            $myLoanBookIds = auth()->user()->loans()
+            $myLoanFormats = auth()->user()->loans()
                 ->whereIn('status', ['pending', 'aktif'])
-                ->pluck('book_id')
+                ->get(['book_id', 'format'])
+                ->groupBy('book_id')
+                ->map(fn ($loans) => $loans->pluck('format')->all())
                 ->all();
         }
 
         return view('welcome', [
             'books' => $books,
             'categories' => Category::orderBy('name')->get(),
-            'myLoanBookIds' => $myLoanBookIds,
+            'myLoanFormats' => $myLoanFormats,
         ]);
     }
 }

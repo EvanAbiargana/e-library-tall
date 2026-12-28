@@ -28,7 +28,7 @@ test('a digital book is always available even without copies', function () {
 });
 
 test('a physical book is available only while a copy is free', function () {
-    $book = Book::factory()->create();
+    $book = Book::factory()->physicalOnly()->create();
 
     expect(Book::withStock()->find($book->id)->isAvailable())->toBeFalse();
 

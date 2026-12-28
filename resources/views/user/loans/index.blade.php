@@ -14,6 +14,27 @@
             </flux:callout>
         @endif
 
+        @if ($reservations->isNotEmpty())
+            <flux:card>
+                <flux:heading>{{ __('Antrean saya') }}</flux:heading>
+                @foreach ($reservations as $reservation)
+                    <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <span>
+                            {{ $reservation->book?->title }} ({{ $reservation->format }})
+                            @if ($reservation->hold_until)
+                                — {{ __('Giliran Anda, pinjam sebelum :date', ['date' => $reservation->hold_until->translatedFormat('d M Y, H:i')]) }}
+                            @endif
+                        </span>
+                        <form method="POST" action="{{ route('reservations.destroy', $reservation) }}">
+                            @csrf
+                            @method('DELETE')
+                            <flux:button size="xs" type="submit">{{ __('Keluar antrean') }}</flux:button>
+                        </form>
+                    </div>
+                @endforeach
+            </flux:card>
+        @endif
+
         <div class="flex flex-wrap items-center gap-2">
             <label for="status-filter" class="text-sm">{{ __('Status') }}:</label>
             <select id="status-filter"

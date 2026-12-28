@@ -8,7 +8,9 @@ use App\Models\ActivityLog;
 use App\Models\Book;
 use App\Models\BookBatch;
 use App\Models\Loan;
+use App\Models\Reservation;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -25,6 +27,7 @@ class MyLoanController extends Controller
 
         return $dataTable->render('user.loans.index', [
             'unpaidFineTotal' => $user->unpaidFineTotal(),
+            'reservations' => Reservation::with('book:id,title')->where('user_id', $user->id)->orderBy('id')->get(),
         ]);
     }
 
@@ -35,6 +38,7 @@ class MyLoanController extends Controller
         // menampilkan $errors, jadi penolakan disampaikan lewat pesan flash.
         $validator = Validator::make($request->all(), [
             'book_id' => ['required', Rule::exists('books', 'id')->whereNull('deleted_at')],
+            'format' => ['nullable', 'in:fisik,digital'],
         ]);
 
         if ($validator->fails()) {
@@ -58,25 +62,33 @@ class MyLoanController extends Controller
                     return 'fine';
                 }
 
+                if ($user->hasOverdueLoan()) {
+                    return 'overdue';
+                }
+
                 $activeLoans = fn () => $user->loans()->whereIn('status', ['pending', 'aktif']);
 
                 if ($activeLoans()->count() >= 3) {
                     return 'max';
                 }
-                if ($activeLoans()->where('book_id', $data['book_id'])->exists()) {
+                $book = Book::withStock()->findOrFail((int) $data['book_id']);
+                $format = $data['format'] ?? ($book->hasPhysical() ? 'fisik' : 'digital');
+                if ($activeLoans()->where('book_id', $book->id)->where('format', $format)->exists()) {
                     return 'dup';
                 }
                 // Pemeriksaan awal; yang menentukan tetap saat petugas menyetujui (dengan penguncian)
-                if (! Book::withStock()->findOrFail((int) $data['book_id'])->isAvailable()) {
+                if (! $book->canBorrow($format) || Reservation::blocks($book, $format, $user->id)) {
                     return 'no_stock';
                 }
 
                 $loan = Loan::create([
                     'user_id' => $user->id,
                     'book_id' => $data['book_id'],
+                    'format' => $format,
                     'status' => 'pending',
                     'requested_at' => now(),
                 ]);
+                Reservation::where('user_id', $user->id)->where('book_id', $book->id)->where('format', $format)->delete();
                 ActivityLog::record('request_loan', "Mengajukan peminjaman: {$loan->book->title}");
 
                 return 'ok';
@@ -93,11 +105,38 @@ class MyLoanController extends Controller
 
         return match ($result) {
             'fine' => back()->with('error', __('Anda masih punya denda belum lunas :amount. Lunasi dulu ke petugas sebelum meminjam lagi.', ['amount' => BookBatch::formatRupiah($unpaidFine)])),
+            'overdue' => back()->with('error', __('Anda masih punya buku yang terlambat dikembalikan. Kembalikan dulu sebelum meminjam lagi.')),
             'max' => back()->with('error', __('Anda sudah memiliki maksimal 3 peminjaman aktif/pending.')),
             'dup' => back()->with('error', __('Anda sudah mengajukan peminjaman buku ini.')),
-            'no_stock' => back()->with('error', __('Semua eksemplar buku ini sedang dipinjam atau belum tersedia. Silakan coba lagi nanti.')),
+            'no_stock' => back()->with('error', __('Format yang dipilih sedang penuh atau tidak tersedia. Silakan coba lagi nanti.')),
             default => back()->with('success', __('Pengajuan terkirim. Tunggu persetujuan petugas.')),
         };
+    }
+
+    public function renew(Loan $loan): RedirectResponse
+    {
+        abort_unless($loan->user_id === auth()->id(), 403);
+
+        $renewed = DB::transaction(function () use ($loan) {
+            $loan = Loan::whereKey($loan->id)->lockForUpdate()->firstOrFail();
+
+            if (! $loan->canRenew() || $loan->expires_at === null) {
+                return false;
+            }
+
+            $loan->update([
+                'expires_at' => $loan->expires_at->copy()->addDays((int) $loan->duration_days),
+                'renew_count' => $loan->renew_count + 1,
+                'last_reminded_at' => null,
+            ]);
+            ActivityLog::record('renew_loan', "Memperpanjang peminjaman #{$loan->id}");
+
+            return true;
+        });
+
+        return $renewed
+            ? back()->with('success', __('Pinjaman diperpanjang.'))
+            : back()->with('error', __('Pinjaman ini tidak bisa diperpanjang.'));
     }
 
     public function destroy(Loan $loan)
