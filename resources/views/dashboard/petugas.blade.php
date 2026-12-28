@@ -28,7 +28,7 @@
 
         <div class="grid gap-4 lg:grid-cols-2">
             <flux:card>
-                <div class="flex items-center justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-3">
                     <flux:heading>{{ __('Antrean pengajuan') }}</flux:heading>
                     <flux:button size="xs" variant="ghost" :href="route('manage.loans.index')">{{ __('Proses') }}</flux:button>
                 </div>

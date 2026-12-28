@@ -547,5 +547,8 @@
     "Eksemplar :code ditandai rusak atau hilang, jadi tidak bisa dipinjam.": "Copy :code is marked damaged or lost, so it cannot be lent.",
     "Eksemplar :code sedang dipinjam atau dipesan anggota lain. Periksa di meja sirkulasi.": "Copy :code is currently borrowed or reserved by another member. Check at the circulation desk.",
     "Pakai barcode garis": "Use line barcode",
-    "Pakai QR code": "Use QR code"
+    "Pakai QR code": "Use QR code",
+    "Detail": "Details",
+    "Ketersediaan": "Availability",
+    "Belum ada deskripsi.": "No description yet."
 }

@@ -1,13 +1,13 @@
 <x-layouts::app :title="__('User')">
     <div class="flex h-full w-full flex-1 flex-col gap-6 rounded-xl">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <flux:heading size="xl" level="1">{{ __('User') }}</flux:heading>
             <flux:button variant="primary" icon="plus" :href="route('admin.users.create')">{{ __('Tambah') }}</flux:button>
         </div>
 
         @include('partials.flash')
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <label for="role-filter" class="text-sm">{{ __('Role') }}:</label>
             <select id="role-filter"
                     class="rounded-lg border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800"

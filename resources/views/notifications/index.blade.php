@@ -1,6 +1,6 @@
 <x-layouts::app :title="__('Notifikasi')">
     <div class="flex h-full w-full flex-1 flex-col gap-6 rounded-xl">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <flux:heading size="xl" level="1">{{ __('Notifikasi') }}</flux:heading>
             @if ($unreadCount > 0)
                 <form method="POST" action="{{ route('notifications.read-all') }}">

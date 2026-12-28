@@ -1,6 +1,6 @@
 <x-layouts::app :title="__('Peminjaman')">
     <div class="flex flex-col gap-6">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <flux:heading size="xl" level="1">{{ __('Peminjaman') }}</flux:heading>
             <flux:button variant="primary" icon="plus" :href="route('manage.walk-in.create')">{{ __('Peminjaman langsung') }}</flux:button>
         </div>

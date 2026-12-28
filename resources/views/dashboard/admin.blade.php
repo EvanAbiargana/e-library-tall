@@ -91,7 +91,7 @@
             </flux:card>
 
             <flux:card>
-                <div class="flex items-center justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-3">
                     <flux:heading>{{ __('Aktivitas terbaru') }}</flux:heading>
                     <flux:button size="xs" variant="ghost" :href="route('admin.activity-logs.index')">{{ __('Lihat semua') }}</flux:button>
                 </div>

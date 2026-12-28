@@ -105,3 +105,38 @@ table.dataTable th.dt-type-numeric div.dt-column-header {
     }
     html.sidebar-tersembunyi [data-flux-main] { padding-left: 4.5rem; }
 }
+
+/* ===== Responsif: HP (< 640px) dan tablet (640px - 1023px) ===== */
+
+/* Kartu/kolom di dalam grid boleh menyusut, supaya tabel lebar tidak mendorong halaman */
+[data-flux-main],
+[data-flux-main] .grid > * { min-width: 0; }
+
+.dt-layout-table .dt-layout-cell,
+[data-flux-main] .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+
+/* Tablet */
+@media (min-width: 40rem) and (max-width: 63.99rem) {
+    [data-flux-main] { padding: 1.5rem; }
+    table.dataTable th, table.dataTable td { padding-inline: 0.5rem; }
+}
+
+/* HP */
+@media (max-width: 39.99rem) {
+    [data-flux-main] { padding: 1rem; }
+    [data-flux-main] [data-flux-card] { padding: 0.875rem; }
+
+    table.dataTable { font-size: 0.8125rem; }
+    table.dataTable th, table.dataTable td { padding: 0.5rem 0.4rem; }
+
+    /* Pencarian, jumlah baris, dan halaman tabel disusun ke bawah */
+    .dt-container div.dt-layout-row:not(.dt-layout-table) { display: flex; flex-direction: column; align-items: stretch; gap: 0.5rem; }
+    .dt-container div.dt-search { display: flex; align-items: center; gap: 0.5rem; }
+    .dt-container div.dt-search input { flex: 1; min-width: 0; margin-left: 0; }
+    .dt-container div.dt-paging { display: flex; flex-wrap: wrap; justify-content: center; }
+    .dt-container div.dt-info,
+    .dt-container div.dt-length { text-align: center; }
+
+    /* Cegah iPhone memperbesar layar saat kolom isian disentuh */
+    input, select, textarea { font-size: 16px !important; }
+}

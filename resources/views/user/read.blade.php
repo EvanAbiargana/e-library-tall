@@ -1,6 +1,6 @@
 <x-layouts::app :title="$loan->book->title">
     <div class="flex h-full w-full flex-1 flex-col gap-4 rounded-xl">
-        <div class="flex items-start justify-between gap-4">
+        <div class="flex flex-wrap items-start justify-between gap-4">
             <div>
                 <flux:heading size="xl" level="1">{{ $loan->book->title }}</flux:heading>
                 <flux:text>{{ $loan->book->author }} {{ __('· akses sampai') }} {{ $loan->expires_at->translatedFormat('d M Y, H:i') }}</flux:text>

@@ -85,7 +85,7 @@
         @csrf
         <flux:input name="count" type="number" min="1" max="50" :value="old('count', 1)"
                     label="{{ __('Tambah eksemplar') }}" class="w-40" />
-        <div class="w-64">@include('admin.books._batch-select')</div>
+        <div class="w-full sm:w-64">@include('admin.books._batch-select')</div>
         <flux:input name="location" :value="old('location')" label="{{ __('Lokasi / rak') }}" class="w-48" />
         <flux:button type="submit">{{ __('Tambah') }}</flux:button>
     </form>

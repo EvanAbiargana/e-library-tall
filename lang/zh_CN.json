@@ -842,5 +842,8 @@
     "Eksemplar :code ditandai rusak atau hilang, jadi tidak bisa dipinjam.": "副本 :code 已标记为损坏或遗失，无法借出。",
     "Eksemplar :code sedang dipinjam atau dipesan anggota lain. Periksa di meja sirkulasi.": "副本 :code 正被其他会员借阅或预订。请到流通台核对。",
     "Pakai barcode garis": "使用条形码",
-    "Pakai QR code": "使用二维码"
+    "Pakai QR code": "使用二维码",
+    "Detail": "详情",
+    "Ketersediaan": "可借情况",
+    "Belum ada deskripsi.": "暂无简介。"
 }
