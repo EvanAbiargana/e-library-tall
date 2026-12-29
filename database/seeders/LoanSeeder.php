@@ -97,7 +97,10 @@ class LoanSeeder extends Seeder
             $factory = Loan::factory()
                 ->for($member)
                 ->for($book)
-                ->state(['requested_at' => $requestedAt]);
+                ->state([
+                    'requested_at' => $requestedAt,
+                    'format' => $book->type === 'digital' ? 'digital' : 'fisik',
+                ]);
 
             // Buku fisik yang sudah lewat sehari sejak disetujui dianggap sudah diambil anggota
             $handedOver = $status === 'aktif' && $daysAgo >= 2;

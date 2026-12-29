@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\BookBatchController;
 use App\Http\Controllers\Admin\BookController;
 use App\Http\Controllers\Admin\BookItemController;
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\ImportController;
 use App\Http\Controllers\Admin\ItemLabelController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\UserController;
@@ -14,11 +15,13 @@ use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\Manage\AnalyticsController;
 use App\Http\Controllers\Manage\AnalyticsExportController;
 use App\Http\Controllers\Manage\CirculationController;
+use App\Http\Controllers\Manage\ClearanceController;
 use App\Http\Controllers\Manage\FineController;
 use App\Http\Controllers\Manage\LoanController;
 use App\Http\Controllers\Manage\MemberController;
 use App\Http\Controllers\Manage\ReportController;
 use App\Http\Controllers\Manage\StockOpnameController;
+use App\Http\Controllers\Manage\VisitController;
 use App\Http\Controllers\Manage\WalkInLoanController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\User\MyLoanController;
@@ -56,6 +59,9 @@ Route::middleware(['auth', 'role:admin,petugas'])
     ->name('manage.')
     ->group(function () {
         Route::get('members/{user}/card', fn (User $user) => view('member-card', ['member' => $user]))->name('members.card');
+        Route::get('members/{user}/clearance', ClearanceController::class)->name('members.clearance');
+        Route::get('visits', [VisitController::class, 'index'])->name('visits.index');
+        Route::post('visits', [VisitController::class, 'store'])->name('visits.store');
         Route::resource('loans', LoanController::class)->only(['index', 'update']);
         Route::get('walk-in', [WalkInLoanController::class, 'create'])->name('walk-in.create');
         Route::post('walk-in', [WalkInLoanController::class, 'store'])->name('walk-in.store');
@@ -103,6 +109,9 @@ Route::middleware(['auth', 'role:admin'])
         Route::get('items/{item}/label', [ItemLabelController::class, 'item'])->name('items.label');
         Route::get('settings', [SettingController::class, 'edit'])->name('settings.edit');
         Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
+        Route::get('import', [ImportController::class, 'create'])->name('import.create');
+        Route::post('import', [ImportController::class, 'store'])->name('import.store');
+        Route::get('import/template/{type}', [ImportController::class, 'template'])->name('import.template');
         Route::get('activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
         Route::get('loans/{loan}/override', [LoanController::class, 'overrideForm'])->name('loans.override.form');
         Route::put('loans/{loan}/override', [LoanController::class, 'override'])->name('loans.override');

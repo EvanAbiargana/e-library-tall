@@ -53,8 +53,17 @@
                         @endforeach
                     </flux:select>
                 </div>
+                <div class="w-full sm:w-56">
+                    <flux:select name="ddc_class">
+                        <flux:select.option value="">{{ __('Semua klasifikasi') }}</flux:select.option>
+                        @foreach (['000 Karya umum', '100 Filsafat', '200 Agama', '300 Ilmu sosial', '400 Bahasa', '500 Sains', '600 Teknologi', '700 Seni', '800 Sastra', '900 Sejarah dan geografi'] as $i => $class)
+                            <flux:select.option value="{{ $i }}" :selected="request('ddc_class') === (string) $i">{{ __($class) }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                </div>
+                <flux:checkbox name="available" value="1" :label="__('Tersedia sekarang')" :checked="request()->boolean('available')" />
                 <flux:button type="submit" variant="primary">{{ __('Cari') }}</flux:button>
-                @if (request()->hasAny(['search', 'category_id']))
+                @if (request()->hasAny(['search', 'category_id', 'ddc_class', 'available']))
                     <flux:button :href="route('home')">{{ __('Reset') }}</flux:button>
                 @endif
             </form>
@@ -118,5 +127,6 @@
         </main>
 
         @fluxScripts
+@include('partials.back-to-top')
     </body>
 </html>

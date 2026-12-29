@@ -25,6 +25,9 @@
                         <flux:sidebar.item icon="arrows-right-left" :href="route('manage.circulation.index')" :current="request()->routeIs('manage.circulation.*')">
                             {{ __('Sirkulasi') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="book-open" :href="route('manage.visits.index')" :current="request()->routeIs('manage.visits.*')">
+                            {{ __('Buku Tamu') }}
+                        </flux:sidebar.item>
                         <flux:sidebar.item icon="clipboard-document-check" :href="route('manage.opname.index')" :current="request()->routeIs('manage.opname.*')">
                             {{ __('Stock opname') }}
                         </flux:sidebar.item>
@@ -50,6 +53,9 @@
                         </flux:sidebar.item>
                         <flux:sidebar.item icon="archive-box" :href="route('admin.batches.index')" :current="request()->routeIs('admin.batches.*')">
                             {{ __('Batch Pembelian') }}
+                        </flux:sidebar.item>
+                        <flux:sidebar.item icon="arrow-up-tray" :href="route('admin.import.create')" :current="request()->routeIs('admin.import.*')">
+                            {{ __('Impor Data') }}
                         </flux:sidebar.item>
                         <flux:sidebar.item icon="cog-6-tooth" :href="route('admin.settings.edit')" :current="request()->routeIs('admin.settings.*')">
                             {{ __('Pengaturan') }}
@@ -149,6 +155,10 @@
                 <flux:toast />
             </flux:toast.group>
         @endpersist
+
+        @if (auth()->user()?->isAdmin() || auth()->user()?->isPetugas())
+            @include('partials.back-to-top')
+        @endif
 
         @fluxScripts
         <script>
