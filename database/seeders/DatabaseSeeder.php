@@ -44,6 +44,7 @@ class DatabaseSeeder extends Seeder
             BookSeeder::class,
             LoanSeeder::class,
             StockOpnameSeeder::class,
+            LibraryFeatureSeeder::class,
         ]);
     }
 }

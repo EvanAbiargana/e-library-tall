@@ -37,4 +37,7 @@
 
         @include('partials.book-action')
     </div>
+    @if ($book->ddc || $book->call_number)
+        <flux:text class="mt-2">{{ __('Nomor panggil') }}: {{ $book->call_number ?? '-' }}, DDC {{ $book->ddc ?? '-' }}</flux:text>
+    @endif
 </flux:modal>

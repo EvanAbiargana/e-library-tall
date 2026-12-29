@@ -25,7 +25,7 @@ class Book extends Model
 
     public const TYPES = ['fisik', 'digital', 'keduanya'];
 
-    protected $fillable = ['digital_slots', 'category_id', 'title', 'author', 'isbn', 'type', 'publisher', 'year', 'description', 'cover', 'file_path', 'file_type'];
+    protected $fillable = ['ddc', 'call_number', 'digital_slots', 'category_id', 'title', 'author', 'isbn', 'type', 'publisher', 'year', 'description', 'cover', 'file_path', 'file_type'];
 
     protected static function booted(): void
     {
